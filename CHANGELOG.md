@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   weights, and the setting is not saved in `model_config`, so checkpoints stay loadable by
   earlier versions.
 
+### Changed
+- **The pretrained English–Spanish model in `data/pretrained/` is retrained with
+  `embedding_init="scaled"`.** Same 64,311 pairs, model, tokenizer and held-out talks; 40
+  epochs, 26.9 minutes. Validation loss 3.70 → 2.92, and greedy BLEU on tutorial 7's 200
+  held-out sentences 7.2 → 22.5; none of those 200 outputs loops, where 33 did. Tutorials 5
+  and 7, the decoding sweep and the Lecture 8b, 8c and 18 notebooks are rewritten to what the
+  new model does. `scripts/train_example_model.py` takes `--embedding-init`, default `"scaled"`,
+  and records it in the checkpoint, outside `model_config`.
+- **The course notebooks that train a Transformer pass `embedding_init="scaled"`** (Lecture 7,
+  the A8 kickoff, A9 and A13), each with a note at the top on matching runs made from an
+  earlier copy.
+
 ## [0.2.11] - 2026-11-15
 
 **Upgrading from 0.2.10:** `compute_bleu` no longer guesses its tokenizer from the text (see

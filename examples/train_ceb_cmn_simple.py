@@ -43,7 +43,8 @@ cfg = Config(
     # see underfitting (train loss plateaus high while val loss is still falling).
     d_model=256, n_heads=4, num_encoder_layers=4, num_decoder_layers=4, d_ff=1024,
     dropout=0.1, label_smoothing=0.1,
-    max_seq_length=128,         # covers 100% of this dataset
+    embedding_init='scaled',    # N(0, 1/d_model), as Vaswani et al.; notes/reports/embedding-init.md
+    max_seq_length=128,        # covers 100% of this dataset
     batch_size=96,              # ~4.5 GB; effective batch = batch_size * ACCUMULATION_STEPS
     num_steps=1_000_000,        # effectively uncapped; epochs + early-stop control training
     val_interval=500, patience=8,

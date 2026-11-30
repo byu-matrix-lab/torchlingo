@@ -51,6 +51,7 @@ def setup_config(args) -> tuple[Config, int]:
         num_decoder_layers=6,
         d_ff=2048,
         dropout=0.1,
+        embedding_init="scaled",  # N(0, 1/d_model), as Vaswani et al.; notes/reports/embedding-init.md
         max_seq_length=256,
 
         # Training hyperparameters

@@ -34,6 +34,10 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
+| #405 | **P1** | Retrain the pretrained model with `embedding_init="scaled"`; Lecture 18 moves with it | **L18** | Open — Eric, Nov 30, through Cowork's hand-off O: retrain now, and promote the checkpoint and Lecture 18's rewritten notebook together before Wednesday Dec 2, 10:00 MT, or hold the checkpoint until after class. Retrained: validation loss 3.70 → 2.92, BLEU on tutorial 7's 200 sentences 7.2 → 22.5. Lectures 8b, 8c and 18, tutorials 5 and 7 and the four training course notebooks rewritten to it; left: the decoding sweep (running), then tutorial 7's beam section, tutorial 8's numbers and `concepts/decoding.md` |
+| #403 | **P2** | Rerun the learning curve with `embedding_init="scaled"` | **L8a** | Running — Eric, Nov 30: now, not after Task #395, so Lecture 8c's capacity slides can be fixed this term. Array 15887306 on BYU RC (`EMBED_INIT=scaled hpc/curve_array_job.sh`, 21 elements, outputs in `work-*-scaled/` beside the old). Then collect, regenerate `notes/reports/a8-benchmark.md`, and tell Cowork whether the sign change, its crossover, A8's 100K floor and the epoch guidance hold. Every point of the old curve started its embeddings the old way, and at 100,000 pairs the fix nearly doubled BLEU, so its crossover, where each curve flattens, and the epochs to converge may all move; they set A8's 100K floor, its epoch guidance and the 56M-against-11.7M choice. Task #248 follows the new numbers |
+| #406 | **P2** | Release 0.2.12 to PyPI, with `embedding_init` | **lib** | Open — Eric, Nov 30: everyone outside the course gets the fix too; the changelog says what the setting does, that it is opt-in, and that the default flips later (Task #395). After Task #405 lands, so the release carries the retrained checkpoint's scripts and notes |
+| #407 | **P2** | `torchlingo-private/hpc/` onto byurc | **hyg** | Open — Eric asked Nov 27 for every project's cluster scripts; after array 15887306 is collected (details) |
 | #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. The harness and its healthy control are done (that control found the embedding defect, now `embedding_init`). Decide whether TorchLingo runs as shipped, `"scaled"`, or both; run the six injected failures in both tools; classify each response as stops, warns or silent. Two things live only in the Nov 27 session's scratch directory and must be redone, not looked for: the healthy control with the fix (BLEU 77.3 on the reverse task, quoted in PR #429; `results/raw/rq3_failures.json` holds only the as-shipped control), and the Joey NMT venv that `--joey-python` points at, which needs RQ1's two drift fixes (`importlib_metadata`, the scheduler's `verbose`). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
 | #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | Open — IWSLT14 de-en plus one course language, several seeds. Metrics: BLEU and chrF with signatures, COMET. Time: install, training, tokens/s, decode, GPU-hours. TorchLingo has no tied embeddings, so Joey NMT's config follows ours |
 | #398 | **P2** | Comparison study: wire the results into the paper | **lib** | Open — `tools/compute.py` from `results/raw/` to `results/results.json`, macros and tables through reportkit's `gen`, a claim registered for every comparative, and the `PYTHONHASHSEED` determinism test |
@@ -48,8 +52,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #167 | **P3** | Prune merged branches and stale worktrees | **hyg** | **Left:** `myles_testing` (ask Myles), `coulson`, and four local branches whose commits are not in `main` |
 | #132 | **P3** | Quick Start has no notebook, and its badge opens a different one | **lib** | Open — **was only ever in the session mirror** |
 | #149 | **P3** | `collect_benchmark.py` silently drops a run file it cannot find | **lib** | Open — it wrote a 2-run report over a 21-run source |
-| #49 | **P3** | The shipped checkpoint predates the enlarged corpus | **L8b** | Open — `train_pairs` 64,311 against a corpus of 86,430 |
-| #129 | **P3** | Extract a shared `~/Projects/hpc` | **lib** | Open — after #128 gives a second implementation to diff |
+| #408 | **P3** | Tutorials 3, 6 and 8 train with `embedding_init="scaled"` | **lib** | Open — Eric, Nov 30: everything we control moves to the fix. Left out of Task #405 because each trains a toy phrase model whose committed outputs and prose must be regenerated and re-read, and tutorial 6's loss curves back Lecture 8a's slide 32, which Cowork keeps as it is; decide with Cowork whether that slide follows |
 | #108 | **P3** | Nothing releases the device allocator's cache | **lib** | Open — **demoted**: length, not cache, is the driver |
 | #9 | **P3** | `pre-commit install` (still not installed) | **hyg** | Open |
 | #15 | **P3** | Migrate history-blind `DummyTransformer` tests | **lib** | Open |
@@ -93,8 +96,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #271 | **P4** | An A15 notebook: speech to speech around the student's own MT | **L15** | Open — A15 is dropped this term, folded into the Final Project as a Path B example; its page is kept for next year (Eric, Oct 22). The arc plan's A15: the student's best of A8, A9 or A13 in the middle, Whisper for speech recognition and MMS for synthesis where Azure falls short, word error rate on the 10 sentences, and one sentence traced through all three stages |
 | #101 | **P4** | Give the tutorials stable unique names | **hyg** | Open — at a semester boundary, not mid-course |
 | #327 | **P4** | Delete the 23 `Config` fields that change nothing | **lib** | Open — review R8 (`notes/reports/architecture-review.md`). `Config(grad_clip=0.5)` or `Config(beam_size=10)` is accepted and ignored. Delete rather than wire, so a stale setting raises `TypeError`; `train_model` then takes `cfg.device`. Cost M. **Students now: changes behavior, outside the notebooks.** No notebook's `Config(...)` sets any of the 23 (checked Nov 14), and `cfg.device`'s default is the device `train_model` picks today; but a Final Project's own `Config(grad_clip=...)` would start raising `TypeError`. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
-| #395 | **P4** | Make `embedding_init="scaled"` the default | **lib** | Open — after the Final Projects are in (Eric, Nov 30: opt-in until then, so no project's compared runs are split by a silent change). Flip the default in `Config`, swap the two `EmbeddingInitLearnsWordOrder` expectations' framing, update `docs/docs/concepts/models.md` and the CHANGELOG, and retrain Lecture 8b's checkpoint with it, together with Task #49. Measured in `notes/reports/embedding-init.md` |
-| #403 | **P4** | Rerun the learning curve with `embedding_init="scaled"` | **L8a** | Open — after Task #395. Every point of `notes/reports/a8-benchmark.md` started its embeddings the old way, and at 100,000 pairs the fix nearly doubled BLEU, so its crossover, where each curve flattens, and the epochs to converge may all move; they set A8's 100K floor, its epoch guidance and the 56M-against-11.7M choice. Same cluster path (`torchlingo-private/hpc/curve_array_job.sh`, about 21 A100 jobs), then regenerate the report. Lecture 8c's capacity slide and Task #248 follow the new numbers |
+| #395 | **P4** | Make `embedding_init="scaled"` the default | **lib** | Open — after the Final Projects are in (Eric, Nov 30: opt-in until then, so no project's compared runs are split by a silent change). Flip the default in `Config`, swap the two `EmbeddingInitLearnsWordOrder` expectations' framing, update `docs/docs/concepts/models.md` and the CHANGELOG. The pretrained checkpoint, the course notebooks that train, the examples and `train_example_model.py` already pass it explicitly (Task #405), so the flip changes no course output; tutorials 3, 6 and 8 follow with Task #408. Measured in `notes/reports/embedding-init.md` |
 | #333 | **P4** | `Config` as a dataclass, one line per setting | **lib** | Open — review R9, after Task #327. `config.py` is 3,448 lines saying each setting three times, and its module constants do not feed the defaults as its docstrings say. Cost M. **Students now: no intended change, but a regression risk on every notebook**, since each builds a `Config`. No notebook reads a module constant (checked Nov 14). **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 | #334 | **P4** | A `train_model` that reads top to bottom | **lib** | Open — review R3. 582 lines; the validation loop is written twice, the best-model dict four times, and patience counts in two places. Extract `_validate` and `_model_state`; keep the loops inline. Cost M. **Students now: no intended change, but a regression risk on every training run.** Counting patience in one place changes early stopping only when `val_interval` is set, which no notebook does (checked Nov 14). **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 | #335 | **P4** | Two `Protocol`s for the model contracts | **lib** | Open — review R11. Decoding tests models five different ways; write `EncoderDecoder` and `RecurrentEncoderDecoder` once and use one `_model_kind` helper. Cost M. **Students now: no intended change**; error messages differ, and a student's own LSTM exposing only the four modules would stop decoding. Regression risk on every decode, guarded by the equivalence suite. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
@@ -277,43 +279,25 @@ question is now purely about *links*, not about expressing the mapping.
 Decks cite filenames and Colab badges embed paths, so a rename mid-semester breaks a link a
 student is holding. Cowork asked to be told before any rename.
 
-### #129 Extract a shared `~/Projects/hpc`
+### #407 `torchlingo-private/hpc/` onto byurc
 
-Two projects now want the same scaffolding, but torchlingo's cluster path is one day old and
-mtsurvey's `hpc/bin` is entangled with its own concepts. Extracting from one mature
-implementation and one newborn is designing for a shape nobody can see yet.
+Eric, Nov 27: every active project's cluster scripts use byurc (`~/Projects/byurc`; its README,
+and DESIGN.md's "Migrating mtsurvey" section for the per-tool recipe). Asked of this session by
+byurc's contact session on Nov 30, and deferred until array 15887306 (Task #403) is collected,
+since that array was submitted with the old scripts.
 
-**Trigger, so this is evidence-based rather than aesthetic:** if writing torchlingo's cluster
-scripts means copying more than a few lines out of mtsurvey, extract instead of copy. So far
-only conventions have been copied, not code.
+- A `byurc.toml` at the repository root: project name, marker, `logs_dir`; `[job]` python,
+  venv, `require_cuda`, `hf_offline`.
+- Each of `canary.sh`, `curve_array_job.sh`, `embed_init_array_job.sh` starts with
+  `source "$BYURC_HOME/bin/job_preamble.sh"` and reads its row with `byurc row`.
+- Hand-written `sbatch --partition=cs --qos=cs --array=...` becomes a line manifest and `byurc
+  submit --manifest M --array A --walltime ... --tier ... --queue-anyway SCRIPT`, which leaves the
+  partition unnamed (ORC rule 3) and records the submission.
+- Every laptop-to-cluster call, `stage_curve_data.sh` included, goes through `byurc ssh -- ...`,
+  and rsync through `-e "$(byurc ssh --rsync-e)"`. One tool per commit; ask Eric before pushing.
+  Friction goes back to byurc's contact session.
 
-Candidates already identifiable: job waiting, array-manifest indexing, the login/venv
-environment guard, the no-internet-on-compute-nodes convention, and the babysitter pattern.
-
-### #49 The shipped checkpoint predates the enlarged corpus
-
-**Confirmed still live on 2026-09-26** by reading the checkpoint rather than the note: it
-reports `train_pairs: 64311` against a corpus of 86,430 in `data/example.tsv`. So the shipped
-model has never seen about a quarter of the data it is meant to represent.
-
-Nothing is broken — the held-out talks are still whole talks and still held out, since the
-corpus grew by a strict superset. It is stale rather than wrong.
-
-Worth retraining because everything downstream reads off this one checkpoint: tutorial 7
-shows its translations, the decoding sweep measures on it, and its BLEU is the first number a
-student meets.
-
-- Rerun `scripts/train_example_model.py`. Its default is now 40 epochs as a ceiling with
-  early stopping, so this no longer risks reproducing the undertrained baseline that caused
-  the training-budget error — see [`reports/training-budget.md`](reports/training-budget.md).
-- Regenerate `docs/docs/_generated/decoding_sweep.json` afterwards. `--rerender` is not
-  enough; the sweep itself must re-run, which takes about an hour.
-- Not urgent, and **not** on the CS 479 critical path: no assignment depends on it.
-- **The decks now quote this checkpoint** (Cowork, 2026-10-05): `d_model` 128, 4 heads, 3 + 3
-  layers, `d_ff` 512, 2,544,056 parameters, 3,000 shared pieces, 64,311 training pairs, 36
-  epochs, 24.3 minutes, train loss 3.73, val 3.70, test 1,889 pairs, on the 8b model slide, 8a's
-  alignment slide and Lecture 5's corpus slide. **A retrain must be announced in a hand-off** so
-  the slides follow, and must keep writing `trained_minutes` and `train_pairs`.
+This replaces the old Task #129, extracting a shared `~/Projects/hpc`: byurc is that extraction.
 
 ## What the roadmap needs from this side
 

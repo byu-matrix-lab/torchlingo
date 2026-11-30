@@ -4,8 +4,9 @@ The notebook declares ``exercises``, so CI's notebook run skips it: as shipped i
 prediction until a student writes one. These tests run its cells from the notebook file itself
 with a prediction written in, and check what its markdown says of the results, so the prose
 cannot drift from them: one round leaves ``house`` between ``casa`` and ``la``, ten settle it,
-``the`` and ``red`` stay split by gender, both alignments put ``el`` on ``the`` while Model 1
-keeps a share for ``car``, and attention spreads ``coche`` and ``rojo`` where Model 1 is sure.
+``the`` and ``red`` stay split by gender, every row of both alignments peaks in the same place,
+Model 1 keeps a share of ``el`` for ``car``, and attention is softer than Model 1 on ``coche`` and
+``rojo``, leaning on the other word of *red car*.
 Another checks the "your turn" step: adding ``the boy / el niño`` moves ``el`` towards ``the``.
 
 The pretrained model lives in Git LFS, which CI does not fetch, so the class skips there.
@@ -101,13 +102,25 @@ class TestLecture18(unittest.TestCase):
         self.assertGreater(model1[0, 2].item(), 0.2)
         self.assertGreater(attention[0, 0].item(), model1[0, 0].item())
 
-    def test_attention_spreads_coche_and_rojo_where_model_1_is_sure(self):
+    def test_every_row_peaks_in_the_same_place(self):
         model1, attention = self.namespace["model1"], self.namespace["attention"]
-        self.assertGreater(model1[1, 2].item(), 0.9)  # coche on car
-        self.assertGreater(model1[2, 1].item(), 0.9)  # rojo on red
-        for row in (1, 2):
-            self.assertLess(attention[row].max().item(), 0.7)
-            self.assertGreater(attention[row, 1:].sum().item(), 0.7)  # on red car
+        for row, column in ((0, 0), (1, 2), (2, 1)):  # el-the, coche-car, rojo-red
+            self.assertEqual(int(model1[row].argmax()), column)
+            self.assertEqual(int(attention[row].argmax()), column)
+
+    def test_attention_is_softer_on_coche_and_rojo_and_leans_on_the_phrase(self):
+        model1, attention = self.namespace["model1"], self.namespace["attention"]
+        for row, own, other in (
+            (1, 2, 1),
+            (2, 1, 2),
+        ):  # coche: car, red; rojo: red, car
+            self.assertGreater(model1[row, own].item(), 0.9)
+            # "about four parts in five"
+            self.assertGreater(attention[row, own].item(), 0.7)
+            self.assertLess(attention[row, own].item(), 0.9)
+            # "most of the rest to the other word of red car"
+            rest = 1 - attention[row, own].item()
+            self.assertGreater(attention[row, other].item(), rest / 2)
 
     def test_rows_sum_to_one(self):
         for name in ("model1", "attention"):

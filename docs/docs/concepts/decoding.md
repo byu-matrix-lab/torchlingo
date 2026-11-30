@@ -246,6 +246,7 @@ there teaches nothing.
     | Size | `d_model` 128, 4 heads, 3 + 3 layers, `d_ff` 512 — **2,544,056 parameters** |
     | Vocabulary | SentencePiece, 3,000 tokens, shared |
     | Training data | 64,311 pairs of TED-talk English, held out **by talk** |
+    | Training | 40 epochs, embeddings started with `embedding_init="scaled"` |
     | Decoding | greedy unless the row says otherwise |
 
     **This is a small model, deliberately.** It is about a fifth of the size of the
@@ -254,9 +255,9 @@ there teaches nothing.
 
     **So do not compare the BLEU on this page with the BLEU in
     [the benchmark report](https://github.com/byu-matrix-lab/torchlingo/blob/main/notes/reports/a8-benchmark.md).**
-    Those figures run from 9.55 to 24.08 because they are larger models on a larger German
-    corpus. The single digits here are a property of a 2.5M-parameter model on 64,311
-    English pairs, not of the decoding strategies being measured. **What transfers between
+    Those are larger models on a German corpus, a different language pair and test set.
+    The low twenties here are a property of a 2.5M-parameter model on 64,311 English
+    pairs, not of the decoding strategies being measured. **What transfers between
     the two pages is the shape of each effect, never the level.**
 
 --8<-- "docs/_generated/decoding_sweep.md"
@@ -308,59 +309,63 @@ decision is worse than no signature, because it invites a comparison that is not
     and the corpus-comparison mistake recorded there is exactly what happens when two
     things change and only one is written down.
 
-### Most of the gain is the first beam, and past the peak it reverses
+### Most of the gain is the first beam, and past it nothing you can measure
 
 Read the paired table, not the columns.
 
-**Greedy to any beam width is the big move**, worth between +1.18 and +1.65 BLEU, in the
+**Greedy to any beam width is the big move**, worth between +1.18 and +1.57 BLEU, in the
 same direction on every subset.
 
-**After that it rises, plateaus, then declines.** Beam 2 to beam 3 is a real gain
-(+0.39 ± 0.14). Beam 3 to beam 5 is nothing (+0.04 ± 0.14). Beam 5 to beam 10 is a real
-**loss** (−0.47 ± 0.08), and the round trip from beam 2 to beam 10 nets out at zero.
-Beam 10 costs about **7x** beam 2 in seconds to arrive back where it started.
+**After that, no step is distinguishable from the noise.** Beam 2 to beam 3 is −0.17 ±
+0.07, beam 3 to beam 5 is +0.16 ± 0.17, beam 5 to beam 10 is +0.22 ± 0.09, and the whole
+way from beam 2 to beam 10 is +0.22 ± 0.17. Beam 10 costs about **7x** beam 2 in seconds
+for that.
 
-So quality peaks around beam 3 to 5, which is roughly where the literature's usual
-default sits. The surprise is not the peak, it is that going past it actively hurts. The
-next section explains why.
+So on this model, the decision that matters is greedy or beam; any small beam captures
+it. That is not a law. The next box is about how this page has had to change its answer
+twice.
 
-!!! warning "This conclusion depends on the model, and we watched it change"
-    An earlier version of this page, measured on a weaker checkpoint, reported that
-    **no** beam width was distinguishable from any other, and drew the lesson that only
-    the greedy-versus-beam decision matters.
+!!! warning "This conclusion depends on the model, and we watched it change twice"
+    The first version of this page, measured on a weak checkpoint, reported that **no**
+    beam width was distinguishable from any other. Retraining on ~19% more data lifted
+    that model from BLEU 4.96 to 7.32, and at that quality the beam-to-beam differences
+    separated from the noise: a peak at beam 3 to 5, then a measurable *loss* from beam
+    5 to beam 10 (−0.47 ± 0.08), as the search found translations too short to contain
+    the reference's words.
 
-    That was an honest reading of the data at the time and it was wrong. Retraining on
-    ~19% more data lifted the model from BLEU 4.96 to 7.32 — same architecture and same
-    size both times, so the corpus is what moved — and at that quality the beam-to-beam
-    differences separate from the noise: what had been a flat line became a peak with a
-    measurable decline after it.
+    Then the model was retrained once more, with the same data, size and training, and
+    one change: its word embeddings start small (`embedding_init="scaled"`), as the
+    original Transformer's do, instead of large enough to drown out the position signal.
+    BLEU went from 7.3 to 22.5, and the peak and the decline went with it: the table
+    above.
 
-    Nothing about the earlier table looked unreliable. It had five seeds, paired
-    comparisons and error bars, and it still supported a conclusion the next model
-    overturned. "No difference detectable" had meant *this model was too weak to show
-    one* — the same trap as Tutorial 8's five identical beam sizes, one level up.
+    Nothing about either earlier table looked unreliable. Each had five seeds, paired
+    comparisons and error bars, and each supported a conclusion the next model overturned.
+    What a decoding setting does depends on how uncertain the model is, and a weak model
+    is uncertain in ways a stronger one is not.
 
     The transferable habit is to state what a result was measured on, and to re-run it
     when that changes. Every number here comes from one checkpoint, one language pair,
     and one test set.
 
 !!! note "Why the error bars are the point"
-    Look at the BLEU column of the first table on its own and beam 5 appears best, at
-    9.20 against 9.16 for beam 3. That gap is 0.04 with a standard error of 0.14: it is
-    not a result, and on a different draw of sentences the winner moves.
+    Look at the BLEU column of the first table on its own and beam 10 appears best, at
+    24.07 against 23.85 for beam 2. Paired, that gap is 0.22 with a standard error of
+    0.17: it is not a result, and on a different draw of sentences the winner moves.
 
     The paired comparison is what rescues the analysis. Because every configuration
     decodes the *same* sentences, the per-run difference cancels the "which sentences
-    did we happen to sample" variance that dominates the raw error bars. Unpaired, even
-    beam 5 versus beam 10 looks like a wash; paired, it is a clear loss.
+    did we happen to sample" variance that dominates the raw error bars. It is also
+    what lets this page say *no difference* with some confidence, rather than only
+    *none detected*.
 
     Any claim of the form "beam size *n* is best for my model" needs this treatment. It
     is very easy to publish the noise instead.
 
 ### Wider beams produce shorter translations
 
-The `mean length` column falls in a straight line: **12.26** tokens at greedy down to
-**9.69** at beam 10, while the reference translations average **11.62**.
+The `mean length` column falls steadily: **11.33** tokens at greedy down to **10.90** at
+beam 10, while the reference translations average **11.62**.
 
 This is not a quirk of this model. Beam search maximizes total log probability, and
 every additional token multiplies in another probability below 1, so a longer sequence
@@ -368,12 +373,13 @@ is a lower-scoring sequence. Widen the search and it finds shorter, higher-scori
 candidates that greedy walked straight past. Beam 10 finds sequences greedy never
 considered, and those sequences are systematically too short.
 
-**This is why going past the peak hurts.** Follow the two columns together. Up to beam
-3, the search is still finding better translations and the shortening is mild. By beam
-10, mean length has fallen to 9.69 against a reference average of 11.62, and the
-sequences it is now finding are higher-probability but too short to contain the
-reference's n-grams. Quality and probability have come apart: the search is succeeding
-at its stated objective and failing at the task.
+**On a weaker model this is why going past the peak hurt.** On the earlier checkpoint
+(see the box above), mean length fell from 12.26 at greedy to 9.69 at beam 10, and the
+sequences beam 10 found were higher-probability but too short to contain the reference's
+n-grams. Quality and probability had come apart: the search was succeeding at its stated
+objective and failing at the task. On this model the shortening is a third of a token,
+and it costs nothing measurable. A model that is surer of its translations leaves the
+search fewer short, likely sequences to find.
 
 That gap between "what the search maximizes" and "what you wanted" is the single most
 useful idea on this page, and it is what `alpha` exists to paper over.
@@ -381,33 +387,35 @@ useful idea on this page, and it is what `alpha` exists to paper over.
 ### `alpha` is doing less than you would think
 
 Given the length bias just described, you would expect the correction for it to matter.
-It does not, over most of its range.
+Over most of its range, it does not.
 
 At the default `alpha=0.6`, length normalization is **indistinguishable from turning it
-off entirely** (`alpha=0.0` changes BLEU by −0.12 ± 0.07). So are `alpha=0.3`
-(−0.05 ± 0.06) and `alpha=1.0` (+0.15 ± 0.11). Only `alpha=1.5` separates from the
-rest, and it is clearly *worse*: −0.85 ± 0.12, with output ballooning to 13.33 tokens
-against a reference average of 11.62.
+off entirely** (`alpha=0.0` changes BLEU by −0.23 ± 0.09). So are `alpha=0.3`
+(−0.22 ± 0.12) and `alpha=1.0` (+0.19 ± 0.09). Only `alpha=1.5` separates from the
+default, and on this model it is *better*: +0.41 ± 0.13, with output lengthening to 11.39
+tokens against a reference average of 11.62. On the earlier checkpoint the same setting
+was clearly worse (−0.85 ± 0.12), its output ballooning to 13.33 tokens: there was no
+shortfall for it to correct, only a lean to overshoot.
 
 Read that carefully, because it is a stronger claim than it looks. Across 0.0 to 1.0 —
 from no normalization at all to full per-token averaging — **this knob does nothing you
-can measure**, while the bias it exists to correct is plainly visible in the length
-column above.
+can measure**, and whether pushing it further helps depends on whether the search is
+falling short of the reference's length.
 
 ### But it is not inert, and that is the interesting part
 
-It would be easy to conclude the setting is ignored. It is not. Instrumenting the search
-on the pretrained checkpoint, over 120 sentences, `alpha` changes *which translation is
+It would be easy to conclude the setting is ignored. It is not. On the pretrained
+checkpoint, over 120 held-out sentences at beam 5, `alpha` changes *which translation is
 returned* for:
 
 | Compared with the `alpha=0.6` default | Sentences whose output changes |
 | --- | --- |
-| `alpha=0.0` | 15 / 120 |
-| `alpha=0.3` | 9 / 120 |
-| `alpha=1.0` | 28 / 120 |
-| `alpha=1.5` | 88 / 120 |
+| `alpha=0.0` | 23 / 120 |
+| `alpha=0.3` | 13 / 120 |
+| `alpha=1.0` | 19 / 120 |
+| `alpha=1.5` | 40 / 120 |
 
-So the knob is connected. It swaps the answer on one sentence in eight at the default,
+So the knob is connected. Turning it off swaps the answer on about one sentence in five,
 and those swaps simply do not add up to a BLEU difference: the replacements are about as
 often worse as better. **A setting that changes a lot and measures nothing is the more
 useful thing to have seen**, because "it does nothing" and "what it does has no net
@@ -427,9 +435,9 @@ pruning is mathematically a no-op.
 
 The behaviour is therefore already equivalent to the conventional "normalize at final
 selection only". There was nothing non-standard to fix. The only place `alpha` acts is
-the final choice among finished hypotheses, which *do* differ in length — a mean of 36
-distinct lengths across a mean of 81 finished hypotheses per sentence, so there is
-plenty for it to act on.
+the final choice among finished hypotheses, which *do* differ in length — on the earlier
+checkpoint, a mean of 36 distinct lengths across a mean of 81 finished hypotheses per
+sentence, so there is plenty for it to act on.
 
 That invariant is load-bearing and invisible in the code, so
 `tests/test_length_normalization.py` pins it. If a future change left finished beams in
