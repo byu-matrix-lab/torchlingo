@@ -756,5 +756,154 @@ class NormOrderingIsSelectableAndDefaultsToPostNorm(unittest.TestCase):
         self.assertFalse(model.transformer.encoder.use_nested_tensor)
 
 
+class EmbeddingInitIsSelectable(unittest.TestCase):
+    """``embedding_init`` chooses how the token embeddings start.
+
+    The model multiplies embeddings by sqrt(d_model) before adding a positional
+    encoding bounded by 1. Left at ``nn.Embedding``'s N(0, 1), they start sqrt(d_model)
+    times the size of the position signal, and a model learns word order slowly: on
+    100,000 English-German pairs at d_model 256 that cost about half the BLEU
+    (notes/reports/embedding-init.md). ``"scaled"`` starts them at N(0, 1/d_model).
+    """
+
+    D_MODEL = 64
+
+    def _model(self, **kwargs):
+        """A small transformer; ``kwargs`` go to ``SimpleTransformer``."""
+        return SimpleTransformer(
+            src_vocab_size=50,
+            tgt_vocab_size=50,
+            d_model=self.D_MODEL,
+            n_heads=4,
+            num_encoder_layers=1,
+            num_decoder_layers=1,
+            d_ff=64,
+            pad_idx=0,
+            **kwargs,
+        )
+
+    def test_default_leaves_embeddings_and_random_stream_as_before(self):
+        """The default builds, seed for seed, exactly what earlier versions built.
+
+        Students mid-project compare runs trained before and after the change, so the
+        default must not move a single weight until it is changed on purpose.
+        """
+        torch.manual_seed(0)
+        default = self._model()
+        torch.manual_seed(0)
+        explicit = self._model(embedding_init="pytorch")
+        self.assertEqual(default.embedding_init, "pytorch")
+        for (name, a), (_, b) in zip(
+            default.state_dict().items(), explicit.state_dict().items()
+        ):
+            self.assertTrue(torch.equal(a, b), f"{name} differs")
+        spread = default.src_tok_emb.weight[1:].std().item()
+        self.assertAlmostEqual(spread, 1.0, delta=0.1)
+
+    def test_scaled_starts_embeddings_at_one_over_root_d_model(self):
+        """After embed()'s sqrt(d_model), a scaled embedding has spread about 1."""
+        model = self._model(embedding_init="scaled")
+        for emb in (model.src_tok_emb, model.tgt_tok_emb):
+            spread = emb.weight[1:].std().item()
+            self.assertAlmostEqual(
+                spread * self.D_MODEL**0.5,
+                1.0,
+                delta=0.1,
+                msg=f"scaled embeddings have spread {spread:.4f}, "
+                f"expected about {self.D_MODEL**-0.5:.4f}",
+            )
+
+    def test_scaled_keeps_the_padding_row_zero(self):
+        """Re-initializing must not undo nn.Embedding's zeroed padding row."""
+        model = self._model(embedding_init="scaled")
+        for emb in (model.src_tok_emb, model.tgt_tok_emb):
+            self.assertTrue(torch.equal(emb.weight[0], torch.zeros(self.D_MODEL)))
+
+    def test_config_selects_scaled_and_explicit_argument_wins(self):
+        """The config route works, and an explicit argument beats it."""
+        cfg = Config(embedding_init="scaled")
+        self.assertEqual(self._model(config=cfg).embedding_init, "scaled")
+        self.assertEqual(
+            self._model(embedding_init="pytorch", config=cfg).embedding_init,
+            "pytorch",
+        )
+
+    def test_an_unknown_value_is_refused(self):
+        """A typo fails at construction, naming the values allowed."""
+        with self.assertRaisesRegex(ValueError, "pytorch"):
+            self._model(embedding_init="scaledd")
+        with self.assertRaisesRegex(ValueError, "pytorch"):
+            Config(embedding_init="xavier")
+
+    def test_not_recorded_in_model_config(self):
+        """A checkpoint stays loadable by versions without the argument."""
+        self.assertNotIn(
+            "embedding_init", self._model(embedding_init="scaled").model_config
+        )
+
+
+class EmbeddingInitLearnsWordOrder(unittest.TestCase):
+    """The behaviour the setting exists for: learning a task that is all position.
+
+    Reversing a sequence is solved only by knowing where each token is. In 150 steps
+    the scaled model gets nearly every token right and the pytorch one under half,
+    across seeds 0 to 2 (0.995 to 1.0 against 0.41 to 0.42 when this was written), so
+    the two thresholds sit far from both.
+    """
+
+    PAD, SOS, EOS, VOCAB, LENGTH = 0, 1, 2, 16, 8
+
+    def _batch(self, generator, n):
+        x = torch.randint(3, self.VOCAB, (n, self.LENGTH), generator=generator)
+        src = torch.cat([x, torch.full((n, 1), self.EOS)], 1)
+        tgt = torch.cat(
+            [torch.full((n, 1), self.SOS), x.flip(1), torch.full((n, 1), self.EOS)], 1
+        )
+        return src, tgt
+
+    def _token_accuracy(self, embedding_init, steps=150):
+        torch.manual_seed(0)
+        model = SimpleTransformer(
+            self.VOCAB,
+            self.VOCAB,
+            d_model=64,
+            n_heads=4,
+            num_encoder_layers=2,
+            num_decoder_layers=2,
+            d_ff=256,
+            dropout=0.0,
+            pad_idx=self.PAD,
+            embedding_init=embedding_init,
+        )
+        optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+        loss_fn = torch.nn.CrossEntropyLoss(ignore_index=self.PAD)
+        generator = torch.Generator().manual_seed(0)
+        for _ in range(steps):
+            src, tgt = self._batch(generator, 32)
+            logits = model(src, tgt[:, :-1])
+            loss = loss_fn(logits.reshape(-1, self.VOCAB), tgt[:, 1:].reshape(-1))
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+        model.eval()
+        with torch.no_grad():
+            src, tgt = self._batch(torch.Generator().manual_seed(999), 256)
+            predicted = model(src, tgt[:, :-1]).argmax(-1)
+        return (predicted == tgt[:, 1:]).float().mean().item()
+
+    def test_scaled_learns_to_reverse(self):
+        accuracy = self._token_accuracy("scaled")
+        self.assertGreater(
+            accuracy, 0.9, f"scaled reached token accuracy {accuracy:.3f}"
+        )
+
+    def test_pytorch_init_learns_it_slowly(self):
+        """The defect itself, kept visible: if this fails, the default's story changed."""
+        accuracy = self._token_accuracy("pytorch")
+        self.assertLess(
+            accuracy, 0.7, f"pytorch init reached token accuracy {accuracy:.3f}"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -623,10 +623,145 @@ def render_colab_memory(doc: dict) -> str:
     return "\n".join(out)
 
 
+def render_embedding_init(doc: dict) -> str:
+    """Build the report on SimpleTransformer's embedding initialization.
+
+    Every figure is computed from ``runs``: the per-arm means and seed ranges, the
+    gaps, and the epoch at which the scaled arm first reaches the pytorch arm's final
+    validation loss.
+
+    Args:
+        doc (dict): Parsed ``embedding-init.json``.
+
+    Returns:
+        str: The complete Markdown document.
+
+    Raises:
+        ValueError: If an arm is missing, or two paired runs differ in anything but
+            their initialization.
+    """
+    runs = doc["runs"]
+    scales = list(dict.fromkeys(r["scale"] for r in runs))
+    arms = {
+        (s, i): [r for r in runs if r["scale"] == s and r["embedding_init"] == i]
+        for s in scales
+        for i in ("pytorch", "scaled")
+    }
+    for (scale, init), arm in arms.items():
+        if not arm:
+            raise ValueError(f"no {init} runs at scale {scale}")
+    paired_keys = ("d_model", "layers", "heads", "d_ff", "step_budget", "parameters")
+    for scale in scales:
+        settings = {
+            tuple(r[k] for k in paired_keys)
+            for i in ("pytorch", "scaled")
+            for r in arms[(scale, i)]
+        }
+        if len(settings) != 1:
+            raise ValueError(f"runs at scale {scale} differ beyond initialization")
+    commits = sorted({r["torchlingo_commit"] for r in runs})
+    signatures = sorted({r["bleu_signature"] for r in runs})
+
+    def mean(values: list[float]) -> float:
+        return sum(values) / len(values)
+
+    def spread(values: list[float]) -> str:
+        return f"{min(values):.2f} to {max(values):.2f}"
+
+    out = [
+        GENERATED_WARNING.replace("length-ladder.json", "embedding-init.json"),
+        "",
+        f"# {doc['title']}",
+        "",
+        doc["summary"].strip(),
+        "",
+        "## Setup",
+        "",
+    ]
+    for key, value in doc["config"].items():
+        out.append(f"- **{key}:** {value}")
+    out.append(
+        f"- **TorchLingo:** commit {', '.join(commits)}; "
+        f"BLEU signature `{', '.join(signatures)}`"
+    )
+    out += ["", "## Design", ""]
+    out += [f"- {line}" for line in doc["design"]]
+
+    out += [
+        "",
+        "## Results",
+        "",
+        "Means over seeds, with the range across seeds in brackets.",
+        "",
+        "| model | d_model | parameters | init | seeds | BLEU | chrF | final val loss |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for (scale, init), arm in arms.items():
+        bleu = [r["bleu"] for r in arm]
+        chrf = [r["chrf"] for r in arm]
+        val = [r["val_per_epoch"][-1] for r in arm]
+        out.append(
+            f"| {scale} | {arm[0]['d_model']} | {arm[0]['parameters']:,} | `{init}` | "
+            f"{len(arm)} | {mean(bleu):.2f} [{spread(bleu)}] | "
+            f"{mean(chrf):.2f} [{spread(chrf)}] | {mean(val):.3f} |"
+        )
+
+    out += ["", "## What it settles", ""]
+    for scale in scales:
+        old, new = arms[(scale, "pytorch")], arms[(scale, "scaled")]
+        old_bleu = [r["bleu"] for r in old]
+        new_bleu = [r["bleu"] for r in new]
+        gap = mean(new_bleu) - mean(old_bleu)
+        seed_range = (
+            max(max(a) - min(a) for a in (old_bleu, new_bleu) if len(a) > 1)
+            if any(len(a) > 1 for a in (old_bleu, new_bleu))
+            else float("nan")
+        )
+        target = max(r["val_per_epoch"][-1] for r in old)
+        epochs = len(old[0]["val_per_epoch"])
+        reached = [
+            next(
+                (i + 1 for i, v in enumerate(r["val_per_epoch"]) if v <= target),
+                None,
+            )
+            for r in new
+        ]
+        reached_text = (
+            f"by epoch {max(reached)} of {epochs}"
+            if None not in reached
+            else "not within the run"
+        )
+        out.append(
+            f"- **{scale}** (d_model {old[0]['d_model']}): `scaled` adds "
+            f"{gap:.2f} BLEU ({mean(old_bleu):.2f} to {mean(new_bleu):.2f}, "
+            f"{mean(new_bleu) / mean(old_bleu):.2f}x), against at most "
+            f"{seed_range:.2f} between seeds. It reaches the `pytorch` arm's final "
+            f"validation loss {reached_text}."
+        )
+
+    out += ["", "## Caveats", ""]
+    out += [f"- {line.strip()}" for line in doc["caveats"]]
+    out += [
+        "",
+        "## Runs",
+        "",
+        "| model | init | seed | BLEU | chrF | train minutes | source |",
+    ]
+    out.append("|---|---|---|---|---|---|---|")
+    for r in runs:
+        out.append(
+            f"| {r['scale']} | `{r['embedding_init']}` | {r['seed']} | {r['bleu']:.2f} | "
+            f"{r['chrf']:.2f} | {r['train_minutes']} | `{r['source']}` |"
+        )
+    out.append("")
+    return "\n".join(out)
+
+
 RENDERERS = {
     "length-ladder": render_length_ladder,
     "a8-benchmark": render_a8_benchmark,
     "colab-memory": render_colab_memory,
+    "embedding-init": render_embedding_init,
 }
 
 

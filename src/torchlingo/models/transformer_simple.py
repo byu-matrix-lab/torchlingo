@@ -28,7 +28,7 @@ from contextlib import contextmanager
 import torch
 from torch import nn
 
-from ..config import Config, get_default_config
+from ..config import EMBEDDING_INITS, Config, get_default_config
 from .positional import SinusoidalPositionalEncoding
 
 
@@ -210,12 +210,21 @@ class SimpleTransformer(nn.Module):
             ``x + Sublayer(LayerNorm(x))``, which is what most Transformers published
             since 2017 use: it trains more stably at depth and usually needs no
             learning-rate warmup. Falls back to config.norm_first.
+        embedding_init (str, optional): How the token embeddings start.
+            ``"pytorch"`` keeps ``nn.Embedding``'s N(0, 1), which the
+            ``sqrt(d_model)`` scaling in ``embed()`` makes ``sqrt(d_model)`` times
+            the size of the positional encoding. ``"scaled"`` starts them at
+            N(0, 1/d_model), the size of the positional encoding after scaling, as
+            Vaswani et al. (2017) do; it trains to a much better model
+            (``notes/reports/embedding-init.md``). Falls back to
+            config.embedding_init.
         config (Config, optional): Configuration object. Defaults to default config.
 
     Attributes:
         d_model (int): Model dimension.
         max_seq_length (int): Maximum sequence length.
         norm_first (bool): True if this model is pre-norm, False if post-norm.
+        embedding_init (str): How the token embeddings were initialized.
         pad_idx (int): Resolved padding index.
         model_config (dict): Every constructor setting, resolved; passing it back
             as ``SimpleTransformer(**model_config)`` builds the same architecture.
@@ -239,6 +248,7 @@ class SimpleTransformer(nn.Module):
         dropout: float | None = None,
         pad_idx: int | None = None,
         norm_first: bool | None = None,
+        embedding_init: str | None = None,
         config: Config | None = None,
     ) -> None:
         super().__init__()
@@ -262,11 +272,23 @@ class SimpleTransformer(nn.Module):
         )
         dropout = dropout if dropout is not None else cfg.dropout
         norm_first = norm_first if norm_first is not None else cfg.norm_first
+        embedding_init = (
+            embedding_init if embedding_init is not None else cfg.embedding_init
+        )
+        if embedding_init not in EMBEDDING_INITS:
+            raise ValueError(
+                f"embedding_init must be one of {list(EMBEDDING_INITS)}, "
+                f"got {embedding_init!r}"
+            )
 
         self.d_model = d_model
         self.max_seq_length = max_seq_length
         self.dropout = dropout
         self.norm_first = norm_first
+        # Not in model_config: it decides only the starting weights, which a loaded
+        # checkpoint replaces, so a rebuild does not need it, and leaving it out keeps
+        # new checkpoints loadable by library versions without this argument.
+        self.embedding_init = embedding_init
         # Every setting, resolved, so a checkpoint can rebuild this exact model
         # without the code that built it (see torchlingo.checkpoint.load_model).
         self.model_config = {
@@ -325,17 +347,30 @@ class SimpleTransformer(nn.Module):
         self._init_parameters()
 
     def _init_parameters(self) -> None:
-        """Initialize linear layer weights using Xavier uniform and zero biases.
+        """Initialize linear layers with Xavier uniform, and the embeddings as asked.
 
         Applies Xavier uniform initialization to all linear layer weights and
         zero initialization to biases. This helps stabilize training by preventing
         saturated activations early in training.
+
+        With ``embedding_init="scaled"`` the token embeddings are then drawn from
+        N(0, 1/d_model), so that after ``embed()`` multiplies them by sqrt(d_model)
+        each dimension has spread about 1, the size of the positional encoding it
+        is added to. The padding row stays zero. With ``"pytorch"`` they are left
+        at ``nn.Embedding``'s N(0, 1), and nothing here draws a random number, so a
+        seeded model is exactly what earlier versions built.
         """
         for m in self.modules():
             if isinstance(m, nn.Linear):
                 nn.init.xavier_uniform_(m.weight)
                 if m.bias is not None:
                     nn.init.zeros_(m.bias)
+        if self.embedding_init == "scaled":
+            for emb in (self.src_tok_emb, self.tgt_tok_emb):
+                nn.init.normal_(emb.weight, mean=0.0, std=self.d_model**-0.5)
+                if emb.padding_idx is not None:
+                    with torch.no_grad():
+                        emb.weight[emb.padding_idx].zero_()
 
     def encode(
         self, src: torch.Tensor, src_key_padding_mask: torch.Tensor | None = None

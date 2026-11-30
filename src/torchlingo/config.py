@@ -370,6 +370,17 @@ ATTENTION_TYPES = ("dot", "additive")
 #     because Config validates this field at import time, and models/ imports
 #     Config -- so the reverse import would be circular.
 
+EMBEDDING_INITS = ("pytorch", "scaled")
+# EMBEDDING_INITS: tuple[str, ...]
+#   - Type: tuple of str
+#   - Description: How SimpleTransformer's token embeddings start. "pytorch" keeps
+#     nn.Embedding's own N(0, 1); "scaled" draws them from N(0, 1/d_model), as
+#     Vaswani et al. (2017) and fairseq do. The model multiplies embeddings by
+#     sqrt(d_model) before adding the positional encoding, whose values lie in
+#     [-1, 1]; "pytorch" therefore starts the embeddings sqrt(d_model) times larger
+#     than the position signal (16x at d_model 256), "scaled" at the same size.
+#     Measured in notes/reports/embedding-init.md.
+
 LSTM_ATTENTION = False
 # LSTM_ATTENTION: bool
 #   - Type: bool
@@ -867,6 +878,7 @@ class Config:
         dropout: float = 0.1,
         max_seq_length: int = 512,
         norm_first: bool = False,
+        embedding_init: str = "pytorch",
         # LSTM model hyperparameters
         lstm_emb_dim: int = 256,
         lstm_hidden_dim: int = 512,
@@ -1026,6 +1038,7 @@ class Config:
         self.dropout = dropout
         self.max_seq_length = max_seq_length
         self.norm_first = norm_first
+        self.embedding_init = embedding_init
 
         # LSTM model hyperparameters
         self.lstm_emb_dim = lstm_emb_dim
@@ -1268,6 +1281,15 @@ class Config:
         return val
 
     @staticmethod
+    def _ensure_embedding_init(value: Any) -> str:
+        val = Config._ensure_str(value)
+        if val not in EMBEDDING_INITS:
+            raise ValueError(
+                f"embedding_init must be one of {list(EMBEDDING_INITS)}, got {val!r}"
+            )
+        return val
+
+    @staticmethod
     def _ensure_data_format(value: Any) -> str:
         allowed = {"tsv", "csv", "parquet", "json", "txt"}
         val = Config._ensure_str(value)
@@ -1367,6 +1389,7 @@ class Config:
         ),
         "max_seq_length": lambda self, v: self._ensure_positive_int(v),
         "norm_first": lambda self, v: self._ensure_bool(v),
+        "embedding_init": lambda self, v: self._ensure_embedding_init(v),
         "lstm_emb_dim": lambda self, v: self._ensure_positive_int(v),
         "lstm_hidden_dim": lambda self, v: self._ensure_positive_int(v),
         "lstm_num_layers": lambda self, v: self._ensure_positive_int(v),
@@ -2289,6 +2312,36 @@ class Config:
             value (bool): True for pre-norm, False for post-norm.
         """
         self._validate_and_set("norm_first", value)
+
+    @property
+    def embedding_init(self) -> str:
+        """Return how a Transformer's token embeddings start: "pytorch" or "scaled".
+
+        ``"pytorch"`` (the default, for now) keeps ``nn.Embedding``'s N(0, 1).
+        ``"scaled"`` draws them from N(0, 1/d_model), the convention of Vaswani et al.
+        2017. The model multiplies embeddings by sqrt(d_model) before adding the
+        positional encoding, so ``"pytorch"`` starts each embedding sqrt(d_model)
+        times larger than the position signal, and the model learns word order
+        slowly; ``"scaled"`` starts them at the same size, and trains to a much
+        better model in the same steps (``notes/reports/embedding-init.md``).
+
+        Only training from scratch is affected: loading a checkpoint replaces the
+        starting weights.
+
+        Returns:
+            str: One of ``EMBEDDING_INITS``.
+        """
+
+        return self._get_field("embedding_init")
+
+    @embedding_init.setter
+    def embedding_init(self, value: str) -> None:
+        """Set how a Transformer's token embeddings start.
+
+        Args:
+            value (str): ``"pytorch"`` or ``"scaled"``.
+        """
+        self._validate_and_set("embedding_init", value)
 
     @property
     def dropout(self) -> float:
