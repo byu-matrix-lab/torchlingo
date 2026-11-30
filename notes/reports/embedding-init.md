@@ -13,6 +13,7 @@ It surfaced in the Teaching NLP comparison with Joey NMT: on Joey NMT's copy-bac
 - **training:** 100,000 optimizer steps at batch 64 (65 epochs), bucketed batches, sequences capped at 100 tokens, greedy decoding
 - **hardware:** one A100-SXM4-80GB per run, BYU Research Computing, array job 15792052
 - **script:** torchlingo-private scripts/benchmark_a8.py --embed-init, run by hpc/embed_init_array_job.sh
+- **raw results:** each run's benchmark.json, named in the Runs table, under data/curve/100000/ on the cluster and copied to torchlingo-private data/curve-results/ (outside git); hpc/README.md there says where everything is
 - **TorchLingo:** commit bf651a6; BLEU signature `nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0`
 
 ## Design
