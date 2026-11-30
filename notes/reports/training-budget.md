@@ -5,6 +5,12 @@
 source. Kept as prose for that reason, and flagged so nobody mistakes it for a generated
 report.
 
+**Its models started their embeddings the old way (found 2026-11-27).** They began
+sqrt(d_model) times the size of the positional encoding and learned word order slowly, which
+cost about half the BLEU at A8's size ([`embedding-init.md`](embedding-init.md)). Slow learning
+favours a longer budget, so the size of "budget beat data" is a finding about that model; the
+lesson that only a control run caught the error stands.
+
 Moved here from `notes/TASKS.md` on 2026-09-26. It is a finding, not a task, and it was
 sitting where nobody would look for it — which mattered, because it is **the prior for the
 learning curve** (Task #119).
