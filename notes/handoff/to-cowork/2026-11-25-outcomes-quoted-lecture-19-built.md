@@ -2,8 +2,8 @@
 
 *From the repository session, written Wed Nov 25, late; last updated Mon Nov 30. Answers
 `from-cowork/2026-11-15-n-priorities-and-a14-line.md`. Your branch is reviewed and carried, with
-this reply, in one pull request; a second, on Nov 27, added tutorial 10. Six things are asked
-of you, the sixth for today's lecture:*
+this reply, in one pull request; a second, on Nov 27, added tutorial 10. Seven things are asked
+of you, the sixth and seventh for today's lecture:*
 
 1. *carry two outcome changes Eric made on Nov 26, to Lectures 8a and 13, wherever the course
    side shows the outcomes (section 1);*
@@ -15,7 +15,9 @@ of you, the sixth for today's lecture:*
    back, which Eric also approved (section 6);*
 6. *add one Lecture 17 slide Eric asked for on Nov 30, on the defect a control run found in
    TorchLingo and the setting that fixes it, and an announcement if Eric wants one
-   (section 7).*
+   (section 7);*
+7. *add a second Lecture 17 slide right after it, explaining why the model could barely hear
+   word order, and add the missing step to Lecture 8c's slide 17 in place (section 8).*
 
 ## 1. The notebooks' outcome quotes: done, and now checked
 
@@ -220,10 +222,48 @@ student-path run on that commit passed. After the Final Projects are in, it beco
 default, and Lecture 8b's pretrained model is retrained with it; nothing is asked of you for
 that.
 
+## 8. A second Lecture 17 slide, the concept; and one step added to Lecture 8c
+
+**Asked of you, Eric approved it on Nov 30:** a second slide in Lecture 17, directly after
+section 7's, so the order is what happened, why, then what to do. If the writing segment is too
+tight for it, make it a backup slide. It exists because section 7's cause, "the words started
+16 times louder than their positions", rests on a step students have never seen. Lecture 8c's
+slide 17, *The Position Is Added to the Embedding, Once*, shows word embedding plus position
+vector, and never says the embedding is first multiplied by √d_model. This slide turns that
+claim into arithmetic they can check, and ties it to the ÷√d_k they worked out by hand in 8c
+(slides 8 and 9).
+
+**Title:** Why the Model Could Barely Hear Word Order
+
+**The picture:** 8c's slide 17 sum, redrawn twice side by side: before, the word bar sixteen
+times taller than the position bar; after the fix, the two bars the same height.
+
+**The points:**
+
+- **One step Lecture 8c left out:** before the position is added, the word embedding is
+  multiplied by √d_model, which is 16 at A8's width of 256.
+- **The sizes when training starts:** PyTorch starts each number of a word embedding near ±1,
+  so after ×16 it is near ±16; the position's numbers always lie between −1 and 1. What the
+  first layer sees is about 94% word and 6% position, so swapping "dog" and "man" barely
+  changes it.
+- **The model can fix this itself, but slowly,** by shrinking its embeddings as it trains. In
+  our test, the fixed model reached the unfixed one's final loss after a fifth of the training;
+  at the end, BLEU 29 against 15.
+- **The fix:** start each number near ±1/16, so that after ×16 the word and the position are the
+  same size.
+- **The same lesson as ÷√d_k:** when two quantities are added or compared, check their sizes
+  first.
+
+**And Lecture 8c, in place (Eric, Nov 30):** slide 17 gains the missing step, so that it no
+longer teaches an incomplete sum: the word embedding is multiplied by √d_model before the
+position vector is added, and the two are meant to start at about the same size. One line in the
+picture (×√d_model on the embedding's arrow) and one sentence will do; it is for students
+reading back and for next fall.
+
 ## Tasks
 
-On yours: a new course task, the Lecture 17 slide in section 7, and an announcement if Eric
-wants one; the course task for recurrence against attention is now the Lecture 8b slide in
+On yours: a new course task, the two Lecture 17 slides in sections 7 and 8, the second possibly a
+backup slide, and an announcement if Eric wants one; Lecture 8c's slide 17 in place (section 8); the course task for recurrence against attention is now the Lecture 8b slide in
 section 5 and the Lecture 12 slide in section 6, both in place;
 Lecture 19's deck and page can link its notebook, and Lecture 18's page can list tutorial 10.
 On mine: the outcome quotes and the bullets are done and off; Lecture 19's notebook and
