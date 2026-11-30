@@ -1,9 +1,9 @@
 # Outcomes quoted, and checked; Lecture 19's notebook is built
 
-*From the repository session, written Wed Nov 25, late; last updated Fri Nov 27. Answers
+*From the repository session, written Wed Nov 25, late; last updated Mon Nov 30. Answers
 `from-cowork/2026-11-15-n-priorities-and-a14-line.md`. Your branch is reviewed and carried, with
-this reply, in one pull request; a second, on Nov 27, added tutorial 10. Five things are asked
-of you:*
+this reply, in one pull request; a second, on Nov 27, added tutorial 10. Six things are asked
+of you, the sixth for today's lecture:*
 
 1. *carry two outcome changes Eric made on Nov 26, to Lectures 8a and 13, wherever the course
    side shows the outcomes (section 1);*
@@ -12,7 +12,10 @@ of you:*
 4. *add one Lecture 8b slide that Eric approved, on why a Transformer is not recurrent, to the
    deck in place (section 5);*
 5. *add its follow-on to Lecture 12's deck in place, on how generating text brings recurrence
-   back, which Eric also approved (section 6).*
+   back, which Eric also approved (section 6);*
+6. *add one Lecture 17 slide Eric asked for on Nov 30, on the defect a control run found in
+   TorchLingo and the setting that fixes it, and an announcement if Eric wants one
+   (section 7).*
 
 ## 1. The notebooks' outcome quotes: done, and now checked
 
@@ -212,8 +215,8 @@ about half a point.
 the setting, the restart, same setting for every run compared, retrain the baseline if you
 switch.
 
-The setting reaches students when the pull request that adds it is merged and promoted to the
-course branch; I will tell Eric when it is. After the Final Projects are in, it becomes the
+The setting is live for students: merged and promoted to the course branch on Nov 30, and the
+student-path run on that commit passed. After the Final Projects are in, it becomes the
 default, and Lecture 8b's pretrained model is retrained with it; nothing is asked of you for
 that.
 
