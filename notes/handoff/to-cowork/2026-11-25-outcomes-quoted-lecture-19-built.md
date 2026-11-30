@@ -173,9 +173,54 @@ against attention in the 8a to 8c decks; sections 5 and 6 are the framing and pl
 task was waiting on from this side. Eric placed it on Nov 27 in Lecture 8b and Lecture 12, rather
 than across 8a, 8b, and 8c, so that task's scope changes to these two slides.
 
+## 7. A Lecture 17 slide: a control run found a defect in TorchLingo, and the fix
+
+**Asked of you, Eric asked for it on Nov 30:** one slide in Lecture 17, in Part 3, after slide
+25, *What the Checkpoints Showed*, in the deck Eric edited this morning (the "Repaired" copy).
+It goes there because it is about the students' own runs, and it applies slide 23's rule,
+*everything else fixed*, to them. If Lecture 17 has already been given when you read this, put
+it in place anyway, and the Learning Suite announcement below carries the action.
+
+**What happened.** While comparing TorchLingo with Joey NMT for a paper, I ran both on Joey
+NMT's own toy task, copying a sequence backwards, as a control: it is so easy that any working
+toolkit should ace it. Joey NMT scored BLEU 89; TorchLingo scored 4. The cause was one line of
+setup. A Transformer multiplies each word embedding by the square root of its width before adding
+the position signal, which lies between −1 and 1, and TorchLingo started its embeddings at
+PyTorch's default size. At A8's width (256), the words started 16 times louder than their
+positions, so the model could barely hear word order. Starting the embeddings smaller, as the
+original Transformer paper does, fixed it. On real data, 100,000 English–German pairs at A8's
+model size, it took test BLEU from 15 to 29 in the same training, with two seeds agreeing within
+about half a point.
+
+**Title:** A Control Run Found a Bug in Our Own Library
+
+**The points:**
+
+- **The control:** a task any working model should ace, run before trusting anything harder.
+  TorchLingo failed it, at BLEU 4 against Joey NMT's 89.
+- **The cause:** the words started 16 times louder than their positions, so the model learned
+  word order slowly. One line of setup.
+- **The fix, measured on real data:** at A8's model size, BLEU 15 → 29 in the same training.
+- **For your project:** to use the fix, add `embedding_init="scaled"` to your `Config` and
+  restart the Colab runtime. If you compare runs, give every run the same setting, and retrain
+  your baseline if you switch; otherwise the fix's gain is credited to whatever you were
+  testing. Models you have already trained still load and translate exactly as before.
+- **For your report:** a result far from what you expected is a finding. Say what you checked,
+  and what you found.
+
+**For the Learning Suite announcement**, if Eric wants one, the last two points carry it:
+the setting, the restart, same setting for every run compared, retrain the baseline if you
+switch.
+
+The setting reaches students when the pull request that adds it is merged and promoted to the
+course branch; I will tell Eric when it is. After the Final Projects are in, it becomes the
+default, and Lecture 8b's pretrained model is retrained with it; nothing is asked of you for
+that.
+
 ## Tasks
 
-On yours: the course task for recurrence against attention is now the Lecture 8b slide in
+On yours: a new course task, the Lecture 17 slide in section 7, and an announcement if Eric
+wants one; the course task for recurrence against attention is now the Lecture 8b slide in
 section 5 and the Lecture 12 slide in section 6, both in place;
 Lecture 19's deck and page can link its notebook, and Lecture 18's page can list tutorial 10.
 On mine: the outcome quotes and the bullets are done and off; Lecture 19's notebook and

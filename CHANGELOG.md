@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`embedding_init`, on `Config` and `SimpleTransformer`: `"pytorch"` (the default) or
+  `"scaled"`.** The Transformer multiplies its token embeddings by sqrt(d_model) before adding
+  the positional encoding, and left them at `nn.Embedding`'s N(0, 1), so they started
+  sqrt(d_model) times the size of the position signal and the model learned word order
+  slowly. `"scaled"` starts them at N(0, 1/d_model), as Vaswani et al. (2017) do, keeping the
+  padding row at zero. On 100,000 English–German pairs at A8's model size it nearly doubled
+  test BLEU in the same 100,000 steps (`notes/reports/embedding-init.md`). Opt-in until
+  Final Projects are in, so runs a student compares are not split by a silent change; the
+  default then becomes `"scaled"`. Training from scratch only: a loaded checkpoint keeps its
+  weights, and the setting is not saved in `model_config`, so checkpoints stay loadable by
+  earlier versions.
+
 ## [0.2.11] - 2026-11-15
 
 **Upgrading from 0.2.10:** `compute_bleu` no longer guesses its tokenizer from the text (see

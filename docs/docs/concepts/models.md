@@ -244,6 +244,33 @@ model = SimpleTransformer(
 )
 ```
 
+#### How the embeddings start: use `embedding_init="scaled"`
+
+Before the first layer, the model multiplies each token embedding by √d_model and adds the
+positional encoding, whose values lie between −1 and 1. So the size each embedding starts at
+decides how loudly word order is heard at the beginning of training:
+
+| `embedding_init` | embeddings start at | after × √d_model, at d_model 256 | the position signal |
+|---|---|---|---|
+| `"pytorch"` (the default, for now) | N(0, 1), PyTorch's default | spread 16 | drowned out |
+| `"scaled"` | N(0, 1/d_model), as in *Attention Is All You Need* | spread 1 | as loud as the words |
+
+With `"pytorch"`, the model has to shrink its own embeddings before it can use word order,
+and that costs training time it never gets back. On 100,000 English–German pairs at A8's
+model size, `"scaled"` nearly doubled test BLEU in the same number of steps
+([the measurement](https://github.com/byu-matrix-lab/torchlingo/blob/main/notes/reports/embedding-init.md)).
+
+```python
+model = SimpleTransformer(
+    src_vocab_size=10000, tgt_vocab_size=10000, config=Config(embedding_init="scaled")
+)
+```
+
+It only matters for a model trained from scratch: loading a checkpoint replaces the starting
+weights. **If you compare runs, give them all the same setting**, or the difference between
+the settings will be credited to whatever you were testing. The default stays `"pytorch"`
+until this term's Final Projects are in, then becomes `"scaled"`.
+
 ### Transformer Architecture Diagram
 
 ```
