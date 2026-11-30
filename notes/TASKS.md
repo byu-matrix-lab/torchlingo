@@ -34,6 +34,12 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
+| #396 | **P1** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — the harness and its healthy control are done (that control found the embedding defect, now `embedding_init`). Decide whether TorchLingo runs as shipped, `"scaled"`, or both; run the six injected failures in both tools; classify each response as stops, warns or silent. Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
+| #397 | **P1** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | Open — IWSLT14 de-en plus one course language, several seeds. Metrics: BLEU and chrF with signatures, COMET. Time: install, training, tokens/s, decode, GPU-hours. TorchLingo has no tied embeddings, so Joey NMT's config follows ours |
+| #398 | **P1** | Comparison study: wire the results into the paper | **lib** | Open — `tools/compute.py` from `results/raw/` to `results/results.json`, macros and tables through reportkit's `gen`, a claim registered for every comparative, and the `PYTHONHASHSEED` determinism test |
+| #399 | **P1** | Comparison study: write the paper | **lib** | Open — one section per research question, review build, 8 pages, anonymized. Aim Dec 18 |
+| #400 | **P2** | Comparison study, RQ1: Joey NMT's README Colab path | **lib** | Open — its notebook's `datasets` and `trust_remote_code` step. The documented tutorial on Python 3.10 to 3.14 and the release-day control are done |
+| #401 | **P2** | Comparison study, RQ2: which concepts the course notebooks write out | **lib** | Open — 23 concepts are measured in each tool's source; not yet which of them CS 479's notebooks implement inline, such as A8's length cap and tutorial 8's beam search |
 | #291 | **P3** | NLLB plumbing through the accessory | **lib** | Open — A12's cell 21 reloads NLLB and decodes greedily by hand where `load_nllb` does it |
 | #293 | **P3** | Should tutorials 1 to 8 have stopping cells? | **hyg** | Open — none has a prediction, decision or TODO. Eric decides; candidates from the review: tutorial 1's ids, tutorial 2's ship decision, tutorial 3's rebuild prediction, tutorial 4's alignment accuracy, tutorial 6's which check catches the broken corpus |
 | #294 | **P3** | Small duplications across notebooks | **lib** | Open — the tiny phrase model in Lecture 7 and tutorials 3 and 8; per-head capture in 8b and input hooks in 8c (F10); tutorial 7 rebuilds a model by hand where `load_model` works; tutorial 6 repeats one `train_model` call four times. The rest of `NOTEBOOK_LIBRARY_REVIEW.md`, F10 to F17, is here too |
@@ -55,7 +61,8 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #52 | **P3** | Try Moore (2002) if more of the corpus is wanted | **lib** | Open |
 | #66 | **P3** | Adopt `nltk.translate.gale_church`; split #29 into two jobs | **L5** | Open |
 | #68 | **P3** | Cite `torcheck` as prior art in the diagnostics docs | **lib** | Open |
-| #71 | **P3** | Decide whether to report the Joey NMT breakage upstream | **lib** | Open — Eric's call |
+| #71 | **P3** | Decide whether to report the Joey NMT breakage upstream | **lib** | Open — Eric's call; three faults now, measured by the comparison study (details) |
+| #402 | **P3** | The comparison study's RQ3 runs leave `checkpoints/model_best.pt` behind | **lib** | Open — its TorchLingo runs call `train_model` with a validation loader and no `save_dir`, which writes `./checkpoints/` (Task #331); pass `save_dir` into each run's work directory |
 | #74 | **P3** | Diagnose the 93 docs warnings | **hyg** | Open — **the anchor half shipped** in PR #51 |
 | #81 | **P3** | Fail the build on hand-typed generated numbers | **hyg** | Open |
 | #254 | **P3** | One way to wait for a GitHub run, shared by the scripts | **hyg** | Open — `promote_course.sh` and `land_pr.sh` each carry a loop, and four more were typed on Oct 16–17 |
@@ -526,6 +533,12 @@ sets `use_cuda: True` and `fp16: True`, which fail on any CPU-only machine.
 
 Found while running their tutorial as a baseline (2026-09-20). Not reported — filing an
 upstream issue is outward-facing and is Eric's call.
+
+**Measured again on 2026-11-27, by the comparison study** (Task #400's RQ1): their documented
+tutorial fails at training on Python 3.10 to 3.14 and needs three fixes, of which a
+release-day install (`uv --exclude-newer 2024-01-26`) leaves only one, the tutorial's
+missing `configs/reverse.yaml`. The other two, the undeclared `importlib_metadata` and the
+`verbose` argument, arrived with newer packages. `docs/docs/related-work.md` says so.
 
 - One-line fix upstream; a courteous thing to send given we cite them favourably.
 - If yes: report from a clean clone, not the patched scratch copy.
