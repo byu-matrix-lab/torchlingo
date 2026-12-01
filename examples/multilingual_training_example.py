@@ -100,6 +100,7 @@ def main():
         batch_size=8,
         learning_rate=0.001,
         max_seq_length=50,
+        embedding_init="scaled",  # N(0, 1/d_model), as Vaswani et al.; notes/reports/embedding-init.md
     )
 
     # Step 1: Create sample data

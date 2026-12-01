@@ -3,7 +3,8 @@
 The notebook declares ``exercises``, so CI's notebook run skips it: as shipped it stops at
 ``attention`` until a student writes it. These tests run its cells from the notebook file itself
 with an answer written in, on the pretrained model, and check that the step matches the model's
-four heads, the map prints and the prediction is marked. The rest check that the notebook as
+four heads, the map prints and the prediction is marked, and that the map is what "Read it against
+the translation" says it is. The rest check that the notebook as
 shipped stops at the exercise, that it stops at the prediction while it is empty, holds other than
 three pieces or names a piece that is not there, and that an answer missing the √d_k scale is rejected by the paper case.
 
@@ -14,6 +15,7 @@ import os
 import unittest
 from pathlib import Path
 
+import torch
 from notebook_cells import COURSE, code_cells, run_cells, substitute
 
 NOTEBOOK = COURSE / "lecture-08b-cross-attention.ipynb"
@@ -40,7 +42,7 @@ def is_available(path: Path) -> bool:
 
 PREDICTED = {
     "PREDICTION = {}": (
-        'PREDICTION = {"▁nuestra": "▁our", "▁Esta": "▁is", "▁públ": "▁public"}'
+        'PREDICTION = {"▁nuestro": "▁our", "▁Este": "▁is", "▁públ": "▁public"}'
     )
 }
 
@@ -71,17 +73,47 @@ class TestLecture08b(unittest.TestCase):
     def test_a_prediction_is_marked(self):
         _, printed = run_cells(lecture_08b_cells())
         self.assertIn(
-            "'▁nuestra': you predicted '▁our'; it looked most at '▁our' (right)",
+            "'▁nuestro': you predicted '▁our'; it looked most at '▁our' (right)",
             printed,
         )
         self.assertIn(
-            "'▁Esta': you predicted '▁is'; it looked most at '▁This' (not this time)",
+            "'▁Este': you predicted '▁is'; it looked most at '▁This' (not this time)",
             printed,
         )
         self.assertIn(
             "'▁públ': you predicted '▁public'; it looked most at '▁public' (right)",
             printed,
         )
+
+    def test_the_map_is_what_read_it_says(self):
+        namespace, printed = run_cells(lecture_08b_cells())
+        self.assertIn(
+            "MODEL Este informe es nuestro informe principal público.", printed
+        )
+        source, output = namespace["source_pieces"], namespace["output_pieces"]
+        averaged = torch.stack(namespace["yours"]).mean(dim=0)[: len(output)]
+        peaks = [int(row.argmax()) for row in averaged]
+        # "Every piece that starts a word looks at its English word", each ▁inform at the ▁re of
+        # its own "report"; the peaks jump ahead to the second report and come back for main.
+        starts = {
+            0: 1,
+            1: 2,
+            3: 4,
+            4: 5,
+            5: 9,
+            7: 6,
+            9: 8,
+        }  # output row -> source column
+        for row, column in starts.items():
+            self.assertEqual(
+                peaks[row], column, f"{output[row]} looked at {source[peaks[row]]}"
+            )
+        # "The pieces that finish a word look at no word at all": e, al, ico.
+        for row in (2, 6, 8, 10):
+            self.assertIn(source[peaks[row]], ("<sos>", "<eos>"), output[row])
+        # "between about 0.4 and 0.7 of a row", for the word-starting pieces.
+        for row in starts:
+            self.assertTrue(0.35 < averaged[row].max().item() < 0.75, output[row])
 
     def test_as_shipped_it_stops_at_the_exercise(self):
         with self.assertRaises(NotImplementedError) as stopped:
@@ -98,7 +130,7 @@ class TestLecture08b(unittest.TestCase):
             lecture_08b_cells(predicted=False),
             {
                 "PREDICTION = {}": (
-                    'PREDICTION = {"nuestra": "▁our", "▁Esta": "▁This", "▁públ": "▁public"}'
+                    'PREDICTION = {"nuestro": "▁our", "▁Este": "▁This", "▁públ": "▁public"}'
                 )
             },
         )
@@ -109,7 +141,7 @@ class TestLecture08b(unittest.TestCase):
     def test_a_prediction_of_two_pieces_stops(self):
         cells = substitute(
             lecture_08b_cells(predicted=False),
-            {"PREDICTION = {}": 'PREDICTION = {"▁nuestra": "▁our", "▁Esta": "▁This"}'},
+            {"PREDICTION = {}": 'PREDICTION = {"▁nuestro": "▁our", "▁Este": "▁This"}'},
         )
         with self.assertRaises(AssertionError) as stopped:
             run_cells(cells)

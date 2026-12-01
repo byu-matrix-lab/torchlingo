@@ -13,12 +13,18 @@ a student could finish the whole sequence without once seeing a model translate
 a sentence it had not been trained on.
 
 Note:
-    The resulting model is **not good**. Roughly 58,000 sentence pairs and a few
-    minutes of training buys output that is recognisably Spanish, often
-    grammatical, and frequently wrong. That is the honest result at this scale
-    and the tutorial says so. Tuning until the numbers looked respectable would
-    take far longer than a tutorial should and would misrepresent what this much
-    data can do.
+    The resulting model is **far from good**. 64,311 sentence pairs and under half
+    an hour of training buys output that is recognisably Spanish, often
+    grammatical, and often wrong somewhere: greedy BLEU about 22 on the held-out
+    talks. That is the honest result at this scale and the tutorial says so.
+    Tuning until the numbers looked respectable would take far longer than a
+    tutorial should and would misrepresent what this much data can do.
+
+    The CS 479 decks quote this checkpoint (its size, pairs, epochs, minutes,
+    losses and BLEU), and tutorials 5 and 7, the decoding sweep and the Lecture
+    8b, 8c and 18 notebooks read off it. So a retrain is announced in a hand-off
+    to the Cowork session, so the slides follow, and keeps writing
+    `trained_minutes` and `train_pairs`.
 """
 
 import argparse
@@ -126,6 +132,13 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--max-words", type=int, default=25)
     parser.add_argument("--seed", type=int, default=0)
+    # "scaled" starts the embeddings at N(0, 1/d_model), as Vaswani et al. do,
+    # rather than nn.Embedding's N(0, 1), which drowned the positional encoding
+    # (notes/reports/embedding-init.md). The library default is still "pytorch"
+    # until the Final Projects are in; the shipped checkpoint uses the fix now.
+    parser.add_argument(
+        "--embedding-init", choices=["pytorch", "scaled"], default="scaled"
+    )
     parser.add_argument(
         "--hold-out-talks-from",
         type=Path,
@@ -217,6 +230,7 @@ def main() -> None:
             num_decoder_layers=args.layers,
             d_ff=args.d_ff,
             dropout=0.1,
+            embedding_init=args.embedding_init,
             config=cfg,
         )
         params = sum(p.numel() for p in model.parameters())
@@ -275,6 +289,10 @@ def main() -> None:
             "epochs_requested": args.epochs,
             "epochs_run": len(result.train_losses),
             "seed": args.seed,
+            # Outside model_config on purpose: loading needs only the shapes,
+            # and a key there that an older TorchLingo does not know would
+            # stop it loading this checkpoint.
+            "embedding_init": args.embedding_init,
         },
         args.out_dir / "model.pt",
     )

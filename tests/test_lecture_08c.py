@@ -3,7 +3,8 @@
 The notebook declares ``exercises``, so CI's notebook run skips it: as shipped it stops at
 ``split_heads`` until a student writes it. These tests run its cells from the notebook file
 itself with both answers written in, on the pretrained model, and check that the heads match the
-model in every encoder layer and the sharpness table prints. The rest check that the notebook as
+model in every encoder layer, the sharpness table prints, and the heads are what "Read it head by
+head" says they are. The rest check that the notebook as
 shipped stops at the first exercise and at the prediction while it is empty, that a
 ``split_heads`` which reshapes without moving the head dimension, a likely first attempt, is
 rejected by the eye-readable case, and that a ``sharpness`` over columns is rejected.
@@ -58,11 +59,32 @@ class TestLecture08c(unittest.TestCase):
         self.assertIn("Your prediction: the heads differ", printed)
         self.assertIn("What missed: (none written)", printed)
         self.assertEqual(len(namespace["layer_weights"]), 3)
-        # The first layer's heads are sharp and their average is not: what the reading claims.
-        first = namespace["sharpness"](namespace["layer_weights"][0])
-        averaged = namespace["sharpness"](namespace["layer_weights"][0].mean(dim=0))
-        self.assertGreater(float(first.min()), 0.85)
-        self.assertLess(float(averaged), 0.5)
+        # What "Read it head by head" claims, layer by layer.
+        sharpness, layers = namespace["sharpness"], namespace["layer_weights"]
+        heads = [sharpness(w) for w in layers]
+        averaged = [float(sharpness(w.mean(dim=0))) for w in layers]
+        # "between about a quarter and two-fifths of a row" in the first layer
+        self.assertTrue(
+            0.25 < float(heads[0].min()) and float(heads[0].max()) < 0.45, heads[0]
+        )
+        # "about 0.5 for three of the third layer's four heads"
+        self.assertEqual(sum(0.45 < float(h) < 0.6 for h in heads[2]), 3, heads[2])
+        # "less sharp than all or all but one of the heads", in every layer
+        for layer, (each, mean) in enumerate(zip(heads, averaged)):
+            self.assertLessEqual(
+                sum(float(h) <= mean for h in each), 1, f"layer {layer + 1}"
+            )
+        # "The two copies of report get different rows": ▁re and port at 2, 3 and 9, 10.
+        first = layers[0]
+        for one, other in ((2, 9), (3, 10)):
+            for head in range(first.shape[0]):
+                self.assertGreater(
+                    (first[head, one] - first[head, other]).abs().sum().item(), 0.5
+                )
+        # The rows that tell a story: head 4's in -> ▁ma and second ▁re -> ▁public; head 1's ▁This.
+        self.assertEqual(int(first[3, 7].argmax()), 6)
+        self.assertEqual(int(first[3, 9].argmax()), 8)
+        self.assertEqual(int(first[0, 1].argmax()), 1)
 
     def test_as_shipped_it_stops_at_the_first_exercise(self):
         with self.assertRaises(NotImplementedError) as stopped:

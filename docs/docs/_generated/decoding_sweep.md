@@ -15,22 +15,22 @@ smaller than the noise, and that is itself the finding.
 
 | `beam_size` | BLEU | mean length | same output as greedy | seconds |
 |---|---|---|---|---|
-| greedy | 7.55 ± 0.22 | 12.26 ± 0.24 | 100% | 7 |
-| 1 | 7.55 ± 0.22 | 12.26 ± 0.24 | 100% | 8 |
-| 2 | 8.77 ± 0.32 | 11.42 ± 0.24 | 17% | 24 |
-| 3 | 9.16 ± 0.23 | 10.81 ± 0.22 | 13% | 40 |
-| 5 | 9.2 ± 0.29 | 10.33 ± 0.17 | 10% | 78 |
-| 10 | 8.73 ± 0.26 | 9.69 ± 0.21 | 9% | 163 |
+| greedy | 22.5 ± 0.04 | 11.33 ± 0.22 | 100% | 6 |
+| 1 | 22.5 ± 0.04 | 11.33 ± 0.22 | 100% | 6 |
+| 2 | 23.85 ± 0.21 | 11.21 ± 0.21 | 39% | 20 |
+| 3 | 23.68 ± 0.18 | 11.16 ± 0.21 | 34% | 37 |
+| 5 | 23.84 ± 0.26 | 11.02 ± 0.2 | 30% | 68 |
+| 10 | 24.07 ± 0.33 | 10.9 ± 0.22 | 28% | 149 |
 
 **Length normalization**, at `beam_size=5`:
 
 | `alpha` | BLEU | mean length |
 |---|---|---|
-| 0.0 | 9.08 ± 0.24 | 10.18 ± 0.17 |
-| 0.3 | 9.15 ± 0.27 | 10.24 ± 0.16 |
-| 0.6 | 9.2 ± 0.29 | 10.33 ± 0.17 |
-| 1.0 | 9.35 ± 0.38 | 10.69 ± 0.19 |
-| 1.5 | 8.35 ± 0.38 | 13.33 ± 0.28 |
+| 0.0 | 23.61 ± 0.29 | 10.87 ± 0.21 |
+| 0.3 | 23.63 ± 0.35 | 10.92 ± 0.2 |
+| 0.6 | 23.84 ± 0.26 | 11.02 ± 0.2 |
+| 1.0 | 24.04 ± 0.19 | 11.17 ± 0.21 |
+| 1.5 | 24.25 ± 0.19 | 11.39 ± 0.22 |
 
 Every configuration decodes the **same** subsets, so the comparisons are paired
 and the per-run difference cancels the sampling variance that dominates the
@@ -39,18 +39,18 @@ eye, and it is what the claims on this page rest on:
 
 | Comparison | BLEU change | Distinguishable? |
 |---|---|---|
-| greedy → beam 2 | +1.22 ± 0.16 | **yes** |
-| greedy → beam 3 | +1.61 ± 0.06 | **yes** |
-| greedy → beam 5 | +1.65 ± 0.17 | **yes** |
-| greedy → beam 10 | +1.18 ± 0.10 | **yes** |
-| beam 2 → beam 3 | +0.39 ± 0.14 | **yes** |
-| beam 3 → beam 5 | +0.04 ± 0.14 | no |
-| beam 5 → beam 10 | -0.47 ± 0.08 | **yes** |
-| beam 2 → beam 10 | -0.04 ± 0.08 | no |
-| alpha 0.6 → 0.0 | -0.12 ± 0.07 | no |
-| alpha 0.6 → 0.3 | -0.05 ± 0.06 | no |
-| alpha 0.6 → 1.0 | +0.15 ± 0.11 | no |
-| alpha 0.6 → 1.5 | -0.85 ± 0.12 | **yes** |
+| greedy → beam 2 | +1.35 ± 0.24 | **yes** |
+| greedy → beam 3 | +1.18 ± 0.20 | **yes** |
+| greedy → beam 5 | +1.35 ± 0.29 | **yes** |
+| greedy → beam 10 | +1.57 ± 0.35 | **yes** |
+| beam 2 → beam 3 | -0.17 ± 0.07 | no |
+| beam 3 → beam 5 | +0.16 ± 0.17 | no |
+| beam 5 → beam 10 | +0.22 ± 0.09 | no |
+| beam 2 → beam 10 | +0.22 ± 0.17 | no |
+| alpha 0.6 → 0.0 | -0.23 ± 0.09 | no |
+| alpha 0.6 → 0.3 | -0.22 ± 0.12 | no |
+| alpha 0.6 → 1.0 | +0.19 ± 0.09 | no |
+| alpha 0.6 → 1.5 | +0.41 ± 0.13 | **yes** |
 
 Reproduce with `python scripts/sweep_decoding.py`. BLEU and lengths are
 deterministic given the sampled subset; seconds are machine-dependent.
