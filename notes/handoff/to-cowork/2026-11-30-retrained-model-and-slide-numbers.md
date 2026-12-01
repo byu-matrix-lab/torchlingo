@@ -1,15 +1,18 @@
 # The pretrained model is retrained with the fix; every slide number that reads it, before and after
 
-*From the repository session, Mon Nov 30, afternoon. Answers
-`from-cowork/2026-11-30-o-retrain-for-the-slides.md`. Your branch landed with the retrain, in one
-pull request, and its branch is deleted. This is the announcement of the retrain that the slides follow. Asked of you:*
+*From the repository session, Mon Nov 30, afternoon; last updated Tue Dec 1, when tutorials 3, 6
+and 8 followed (section 1.1). Answers `from-cowork/2026-11-30-o-retrain-for-the-slides.md`. Your
+branch landed with the retrain, in one pull request, and its branch is deleted. This is the
+announcement of the retrain that the slides follow. Asked of you:*
 
 1. *rebuild the slides in section 2 from the numbers and figures there, with the footnotes in
    section 3;*
 2. *read section 1's change to Lecture 18's notebook against its deck before Wednesday;*
 3. *say whether Lecture 13's slide 25 still makes its point with the new decodings, or which of
    the five other sentences should replace it (section 2.5);*
-4. *rebuild Lecture 8c's capacity slides from section 2.6, whose 21 cluster runs are all in.*
+4. *rebuild Lecture 8c's capacity slides from section 2.6, whose 21 cluster runs are all in;*
+5. *say whether Lecture 8a's slide 32 follows tutorial 6's new numbers (section 1.1) or stays,
+   with a "before the fix" footnote.*
 
 ## 1. What moved, and what did not
 
@@ -86,11 +89,38 @@ change.
 **Not moved, and why:**
 
 - **The library default** stays `"pytorch"` until the Final Projects are in, as Eric decided.
-- **Tutorials 3, 6 and 8** train toy phrase models. Each needs its committed outputs regenerated
-  and re-read, and tutorial 6's loss curves back Lecture 8a's slide 32, which you are keeping. They
-  follow separately; say whether slide 32 should follow them or stay as it is.
 - `docs/_generated/checkpoint_comparison.json` records an old, controlled comparison of two
   pre-fix checkpoints (the training-budget episode). It is history and stays.
+
+### 1.1 Tutorials 3, 6 and 8 followed on Dec 1
+
+The three tutorials that train toy phrase models now pass `embedding_init="scaled"` too, so every
+notebook that trains a Transformer is on the fix. Their committed outputs are regenerated and the
+prose that quotes them is updated.
+
+**Tutorial 6, the numbers slide 32 may quote** (same seed, same toy corpus, only the start
+changed):
+
+| | before | after |
+|---|---|---|
+| healthy run, train / validation loss after 20 epochs | 0.265 / 0.099 | **0.065 / 0.008** |
+| misaligned corpus, train loss after 20 epochs | 2.026 | **2.006** |
+| memorizing run (60 pairs), validation minus train at epochs 10, 30, 60, 100, 150 | +0.03, -0.05, +0.12, +0.66, +1.08 | **-0.12, -0.07, +0.10, +0.57, +0.98** |
+| memorizer's BLEU on its 60 training pairs / 60 unseen / a 50-50 mix | 81.81 / 6.53 / 47.83 | **97.93 / 8.83 / 64.58** |
+| train-mode loss against the true (eval-mode) loss | about 2.5x | **about 7.5x** |
+
+Every lesson still holds: the misaligned run flattens far above the healthy one, the overfitting
+gap opens late and widens, the contaminated score sits between the two true ones, and train mode
+misreports the loss. The healthy model now also gets the adjective order right (*jovenes viejos
+perros*), where it had swapped it.
+
+**Tutorial 3** also stops saying a word vocabulary cannot be saved with a checkpoint. Since
+mid-October the library records it when asked, and every model file `train_model` writes holds
+it. If a deck says a checkpoint never holds the vocabulary, it needs the same correction; the
+lesson that a vocabulary rebuilt from a reshuffled file silently scrambles the model is unchanged.
+
+**Tutorial 8**'s toy model is as certain as before; its beam trace and sampling draws differ in
+detail only.
 
 ## 2. The slides
 
@@ -243,9 +273,9 @@ after the Final Projects, and that the pretrained model is retrained with it.
 
 ## Tasks
 
-Done and off the repository's list: the retrain and everything that follows it; the PyPI
-release; the learning-curve rerun. The task for the stale checkpoint closed too: it was never
-stale, since today's corpus gives the same 64,311 pairs. New and open: tutorials 3, 6 and 8 onto
-the fix; moving the private repository's cluster scripts onto byurc, which Eric asked for on
-Nov 27, now with code reaching the cluster through git so each run records the version it ran.
-The default flip is unchanged, after the Final Projects.
+Done and off the repository's list: the retrain and everything that follows it, tutorials 3, 6
+and 8 included; the PyPI release; the learning-curve rerun. The task for the stale checkpoint
+closed too: it was never stale, since today's corpus gives the same 64,311 pairs. New and open:
+moving the private repository's cluster scripts onto byurc, which Eric asked for on Nov 27, now
+with code reaching the cluster through git so each run records the version it ran. The default
+flip is unchanged, after the Final Projects.
