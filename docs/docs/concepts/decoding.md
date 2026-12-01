@@ -463,7 +463,8 @@ python scripts/sweep_decoding.py --sentences 50 --seeds 1
 
 One seed and 50 sentences gives you no error bars and a different "best" beam size than
 the table above. That is the experiment most people actually run. Add seeds until the
-answer stops moving, and notice how many it takes.
+answer stops moving, and notice how many it takes. Each seed is an independent run, so
+`--seeds 1,2,3,4,5 --jobs 5` runs them side by side and gives the same numbers sooner.
 
 ## What the fast version changes
 

@@ -393,35 +393,87 @@ def compare_all(per_seed: dict) -> dict:
     return comparisons
 
 
+def _sweep_seed_in_worker(
+    n_sentences: int, max_len: int, seed: int, threads: int
+) -> dict:
+    """One seed's sweep in a process of its own, for ``--jobs``.
+
+    Each worker loads its own copy of the model and the held-out set, and takes an
+    equal share of the CPU threads so the workers do not oversubscribe the machine.
+
+    Args:
+        n_sentences (int): How many held-out sentences to decode per setting.
+        max_len (int): Decoding length cap.
+        seed (int): The sampling seed.
+        threads (int): Torch threads for this worker.
+
+    Returns:
+        dict: That seed's results, as :func:`sweep_one_seed` returns them.
+    """
+    torch.set_num_threads(threads)
+    device = torch.device("cpu")
+    model, vocab, _ = load_model(device)
+    test = pd.read_csv(
+        PRETRAINED / "test.tsv", sep="\t", dtype=str, keep_default_na=False
+    )
+    print(f"seed {seed} ...", flush=True)
+    return sweep_one_seed(test, n_sentences, max_len, seed, model, vocab, device)
+
+
 def sweep(
-    n_sentences: int, max_len: int, seeds: list[int], device: torch.device
+    n_sentences: int,
+    max_len: int,
+    seeds: list[int],
+    device: torch.device,
+    jobs: int = 1,
 ) -> dict:
     """Run both sweeps across several seeds and aggregate.
 
     Each seed draws a different subset of the held-out set. Decoding itself is
     deterministic, so the subset is the only source of run-to-run variation,
-    which is what makes a standard error across seeds meaningful.
+    which is what makes a standard error across seeds meaningful. It also means
+    ``jobs`` changes how long the sweep takes and nothing it measures, except the
+    seconds column: workers share the machine, so each setting's time is longer.
 
     Args:
         n_sentences (int): How many held-out sentences to decode per setting.
         max_len (int): Decoding length cap.
         seeds (list[int]): Sampling seeds.
         device (torch.device): Where to run.
+        jobs (int): How many seeds to run at once, one process each, on the CPU.
 
     Returns:
         dict: Settings, per-seed results, and the aggregated tables.
     """
     model, vocab, checkpoint = load_model(device)
-    test = pd.read_csv(
-        PRETRAINED / "test.tsv", sep="\t", dtype=str, keep_default_na=False
-    )
 
     per_seed = {}
-    for seed in seeds:
-        print(f"seed {seed} ...", flush=True)
-        per_seed[str(seed)] = sweep_one_seed(
-            test, n_sentences, max_len, seed, model, vocab, device
+    if jobs > 1:
+        import multiprocessing
+        import os
+        from concurrent.futures import ProcessPoolExecutor
+
+        jobs = min(jobs, len(seeds))
+        threads = max(1, (os.cpu_count() or 1) // jobs)
+        context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=jobs, mp_context=context) as pool:
+            futures = {
+                seed: pool.submit(
+                    _sweep_seed_in_worker, n_sentences, max_len, seed, threads
+                )
+                for seed in seeds
+            }
+            for seed in seeds:
+                per_seed[str(seed)] = futures[seed].result()
+    else:
+        test = pd.read_csv(
+            PRETRAINED / "test.tsv", sep="\t", dtype=str, keep_default_na=False
         )
+        for seed in seeds:
+            print(f"seed {seed} ...", flush=True)
+            per_seed[str(seed)] = sweep_one_seed(
+                test, n_sentences, max_len, seed, model, vocab, device
+            )
 
     return summarize(
         per_seed,
@@ -429,6 +481,7 @@ def sweep(
             "n_sentences": n_sentences,
             "max_len": max_len,
             "seeds": seeds,
+            "jobs": jobs,
             "fixed_alpha": FIXED_ALPHA,
             "fixed_beam": FIXED_BEAM,
             "torch": torch.__version__,
@@ -631,6 +684,14 @@ def main() -> int:
         help="Comma-separated sampling seeds. Each draws a different held-out "
         "subset; the spread across them is the standard error.",
     )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="Run this many seeds at once, one process each. Decoding is "
+        "deterministic, so the results are the same as a serial run; only the "
+        "seconds column grows, since the processes share the CPU.",
+    )
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument(
         "--rerender",
@@ -660,7 +721,7 @@ def main() -> int:
         return 0
 
     device = torch.device("cpu")
-    results = sweep(args.sentences, args.max_len, args.seeds, device)
+    results = sweep(args.sentences, args.max_len, args.seeds, device, jobs=args.jobs)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "decoding_sweep.json").write_text(
