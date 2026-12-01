@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Tutorials 3, 6 and 8 train with `embedding_init="scaled"`**, so every notebook that trains
+  a Transformer now starts its embeddings the fixed way. Their committed outputs are
+  regenerated and the prose that quotes them updated. Tutorial 3 also stops saying a word
+  vocabulary cannot be saved with a checkpoint: since 0.2.8, `save_checkpoint` records it when
+  passed, `train_model` records it always, and `load_model` rebuilds it.
+
 ## [0.2.12] - 2026-11-30
 
 ### Added
