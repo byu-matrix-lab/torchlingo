@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-11-30
+
 ### Added
 - **`embedding_init`, on `Config` and `SimpleTransformer`: `"pytorch"` (the default) or
   `"scaled"`.** The Transformer multiplies its token embeddings by sqrt(d_model) before adding
