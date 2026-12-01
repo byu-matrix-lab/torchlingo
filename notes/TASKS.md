@@ -34,8 +34,6 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
-| #405 | **P1** | Retrain the pretrained model with `embedding_init="scaled"`; Lecture 18 moves with it | **L18** | Open — Eric, Nov 30, through Cowork's hand-off O: retrain now, and promote the checkpoint and Lecture 18's rewritten notebook together before Wednesday Dec 2, 10:00 MT, or hold the checkpoint until after class. Retrained: validation loss 3.70 → 2.92, BLEU on tutorial 7's 200 sentences 7.2 → 22.5. Lectures 8b, 8c and 18, tutorials 5 and 7 and the four training course notebooks rewritten to it; left: the decoding sweep (running), then tutorial 7's beam section, tutorial 8's numbers and `concepts/decoding.md` |
-| #403 | **P2** | Rerun the learning curve with `embedding_init="scaled"` | **L8a** | Running — Eric, Nov 30: now, not after Task #395, so Lecture 8c's capacity slides can be fixed this term. Array 15887306 on BYU RC (`EMBED_INIT=scaled hpc/curve_array_job.sh`, 21 elements, outputs in `work-*-scaled/` beside the old). Then collect, regenerate `notes/reports/a8-benchmark.md`, and tell Cowork whether the sign change, its crossover, A8's 100K floor and the epoch guidance hold. Every point of the old curve started its embeddings the old way, and at 100,000 pairs the fix nearly doubled BLEU, so its crossover, where each curve flattens, and the epochs to converge may all move; they set A8's 100K floor, its epoch guidance and the 56M-against-11.7M choice. Task #248 follows the new numbers |
 | #407 | **P2** | `torchlingo-private/hpc/` onto byurc | **hyg** | Open — Eric asked Nov 27 for every project's cluster scripts; after array 15887306 is collected (details) |
 | #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. The harness and its healthy control are done (that control found the embedding defect, now `embedding_init`). Decide whether TorchLingo runs as shipped, `"scaled"`, or both; run the six injected failures in both tools; classify each response as stops, warns or silent. Two things live only in the Nov 27 session's scratch directory and must be redone, not looked for: the healthy control with the fix (BLEU 77.3 on the reverse task, quoted in PR #429; `results/raw/rq3_failures.json` holds only the as-shipped control), and the Joey NMT venv that `--joey-python` points at, which needs RQ1's two drift fixes (`importlib_metadata`, the scheduler's `verbose`). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
 | #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | Open — IWSLT14 de-en plus one course language, several seeds. Metrics: BLEU and chrF with signatures, COMET. Time: install, training, tokens/s, decode, GPU-hours. TorchLingo has no tied embeddings, so Joey NMT's config follows ours |
@@ -282,8 +280,14 @@ student is holding. Cowork asked to be told before any rename.
 
 Eric, Nov 27: every active project's cluster scripts use byurc (`~/Projects/byurc`; its README,
 and DESIGN.md's "Migrating mtsurvey" section for the per-tool recipe). Asked of this session by
-byurc's contact session on Nov 30, and deferred until array 15887306 (Task #403) is collected,
-since that array was submitted with the old scripts.
+byurc's contact session on Nov 30, and deferred until array 15887306 was collected, since it
+was submitted with the old scripts; collected Nov 30, so this is unblocked.
+
+- Code reaches the cluster through git, not rsync (Eric, Nov 30: *"shouldn't we use Git to
+  move key files to and from the supercomputer?"*): a clone checked out at a pinned commit,
+  pulled with read-only access, so each run's `benchmark.json` can record the commit it ran.
+  Array 15887306's runs record it as "not recorded". Small results (`benchmark.json`, logs) come back
+  and are committed on this side; the corpus and checkpoints stay rsync'd.
 
 - A `byurc.toml` at the repository root: project name, marker, `logs_dir`; `[job]` python,
   venv, `require_cuda`, `hf_offline`.

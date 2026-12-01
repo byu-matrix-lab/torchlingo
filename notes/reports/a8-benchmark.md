@@ -40,6 +40,26 @@ The A8 baseline: German bitext, 100,000 train / 2,000 val / 2,000 test, SimpleTr
 
 ## The learning curve
 
+Every point started its embeddings at N(0, 1/d_model), `embedding_init="scaled"`. The same curve with the library's original start, run in September, follows below it: same splits, tokenizer, seed and step budget, so the two differ by the start alone.
+
+| pairs | d_model 64 | d_model 256 | d_model 512 |
+|---|---|---|---|
+| 25,000 | 11.99 | 15.47 | 14.82 |
+| 50,000 | 13.63 | 21.82 | 21.21 |
+| 100,000 | 14.36\* | 28.81 | 29.77 |
+| 200,000 | 15.23\* | 31.69\* | 36.33 |
+| 400,000 | 15.28\* | 32.63\* | 39.65\* |
+| 800,000 | 15.00\* | 33.02\* | 40.35\* |
+| 1,200,000 | 15.15\* | 33.22\* | 40.00\* |
+
+An asterisk marks a budget-capped point: a floor, not a ceiling.
+
+- **d_model 64** (1,777,728 parameters): 48x the data, from 25,000 to 1,200,000, moves BLEU 11.99 to 15.15 — **+3.16**; with the original start, +1.00.
+- **d_model 256** (11,682,624 parameters): 48x the data, from 25,000 to 1,200,000, moves BLEU 15.47 to 33.22 — **+17.75**; with the original start, +7.38.
+- **d_model 512** (56,436,544 parameters): 48x the data, from 25,000 to 1,200,000, moves BLEU 14.82 to 40.00 — **+25.18**; with the original start, +14.84.
+
+### The same curve with the original embedding start (September 2026)
+
 | pairs | d_model 64 | d_model 256 | d_model 512 |
 |---|---|---|---|
 | 25,000 | 4.16 | 9.55 | 9.24 |
@@ -52,42 +72,42 @@ The A8 baseline: German bitext, 100,000 train / 2,000 val / 2,000 test, SimpleTr
 
 An asterisk marks a budget-capped point: a floor, not a ceiling.
 
-- **d_model 64** (1,777,728 parameters): 48x the data, from 25,000 to 1,200,000, moves BLEU 4.16 to 5.16 — **+1.00**.
-- **d_model 256** (11,682,624 parameters): 48x the data, from 25,000 to 1,200,000, moves BLEU 9.55 to 16.93 — **+7.38**.
-- **d_model 512** (56,436,544 parameters): 48x the data, from 25,000 to 1,200,000, moves BLEU 9.24 to 24.08 — **+14.84**.
-
 ### What capacity buys: d_model 512 minus d_model 256
 
-| pairs | d_model 256 | d_model 512 | difference |
-|---|---|---|---|
-| 25,000 | 9.55 | 9.24 | **-0.31** |
-| 50,000 | 13.68 | 13.62 | **-0.06** |
-| 100,000 | 15.95 | 17.79 | **+1.84** |
-| 200,000 | 16.14 | 21.09 | **+4.95** |
-| 400,000 | 16.44 | 22.78 | **+6.34** |
-| 800,000 | 17.15 | 24.00 | **+6.85** |
-| 1,200,000 | 16.93 | 24.08 | **+7.15** |
+| pairs | d_model 256 | d_model 512 | difference | with the original start |
+|---|---|---|---|---|
+| 25,000 | 15.47 | 14.82 | **-0.65** | -0.31 |
+| 50,000 | 21.82 | 21.21 | **-0.61** | -0.06 |
+| 100,000 | 28.81 | 29.77 | **+0.96** | +1.84 |
+| 200,000 | 31.69 | 36.33 | **+4.64** | +4.95 |
+| 400,000 | 32.63 | 39.65 | **+7.02** | +6.34 |
+| 800,000 | 33.02 | 40.35 | **+7.33** | +6.85 |
+| 1,200,000 | 33.22 | 40.00 | **+6.78** | +7.15 |
 
 ## What it means
 
-- **There is a crossover, and it is the result.** Below about 50,000 pairs the 56M model is *no better* than the 11.7M one -- 9.24 against 9.55 at 25,000, 13.62 against 13.68 at 50,000, both converged, so neither was short of compute. From 100,000 pairs upward the bigger model pulls away and never stops: **+1.84, +4.95, +6.34, +6.85, +7.15 BLEU** as the corpus grows. Capacity is worthless at the small end and decisive at the large one.
-- **Data and capacity are complements, not alternatives.** The same 48x increase in data is worth **+1.00 BLEU at d_model 64, +7.38 at 256, and +14.84 at 512**. A corpus is worth roughly fifteen times more to the large model than to the small one. So 'does more data help?' has no answer that is not also an answer about model size, which is precisely why the sweep varies both.
-- **Where the curve flattens depends on the model, so the earlier claim that it flattens after 100,000 pairs was only true of the small ones.** At d_model 256 it does: +0.19, +0.30, +0.71, -0.22 across the four steps past 100,000. At 512 it does not: +3.30, +1.69, +1.22, +0.08. The 11.7M model stops using data at 100,000 pairs; the 56M model keeps using it to 800,000.
-- **The steep part is still below 100,000 pairs, at every scale.** The two largest gains for both usable models are 25,000 to 50,000 and 50,000 to 100,000. Assignment 8's 100K floor sits where the returns stop being dramatic for the model Assignment 8 uses, which is a better-chosen number than anyone had evidence for when it was written.
-- **That prices the low-resource case, which was the open question.** A student who can only reach 50,000 pairs loses a measurable amount rather than an unknown one, and a student at 25,000 loses considerably more. The floor's wording -- use all of it and say so -- is now backed by a number.
-- **The smallest model cannot use data at all.** At d_model 64 the entire 48x range moves BLEU one point, and two of its six steps are negative. That is the capacity floor, and it is what lets the curve distinguish 'more data does not help' from 'this model is too small to use more data' -- which have opposite fixes.
-- **Assignment 8's model is leaving something on the table at its own floor, and this is the one finding with a decision attached.** At 100,000 pairs the 56M configuration scores 17.79 against 15.95, and it *converged in 30 epochs where the 11.7M model needed 65*. Better and simpler to train. The reason not to change the handout today is memory, not quality: nobody has measured what a Colab session actually provides, which is the open task #118. Until that is measured this is an observation, not a recommendation.
+- **How the embeddings start is worth more than anything else this sweep varies.** With the fix every point gains between 5.6 and 16.9 BLEU. Assignment 8's model, the 56M one, on Assignment 8's 100,000 pairs scores 29.77, against 17.79 before. Even the 11.7M model on those 100,000 pairs (28.81) beats the 56M model trained on twelve times the data with the original start (24.08). Every finding below is about the curve with the fix; the September curve is kept in the second table for comparison.
+- **There is still a crossover, in the same place, and it is the result.** Below about 50,000 pairs the 56M model is *no better* than the 11.7M one -- 14.82 against 15.47 at 25,000, 21.21 against 21.82 at 50,000, all converged, so none was short of compute. From 100,000 pairs upward the bigger model pulls away: **+0.96, +4.64, +7.02, +7.33, +6.78 BLEU** as the corpus grows. Capacity is worthless at the small end and decisive at the large one. The fix moved the gap at 100,000 down, from +1.84 to +0.96, and moved nothing else about the shape.
+- **Data and capacity are complements, not alternatives.** The same 48x increase in data is worth **+3.16 BLEU at d_model 64, +17.75 at 256, and +25.18 at 512** (with the original start, +1.00, +7.38 and +14.84). A corpus is worth about eight times more to the large model than to the small one. So 'does more data help?' has no answer that is not also an answer about model size, which is precisely why the sweep varies both.
+- **Where the curve flattens depends on the model, and with the fix both usable models use more data than they did.** At d_model 256 the four steps past 100,000 are +2.88, +0.94, +0.39, +0.20: still rising to 200,000, then flattening (before the fix, +0.19, +0.30, +0.71, -0.22: flat from 100,000). At 512 they are +6.56, +3.32, +0.70, -0.35: rising to 400,000, then flat. Every point from 200,000 at d_model 256, and from 400,000 at 512, is budget-capped, so these are floors.
+- **For Assignment 8's model, 100,000 pairs is a floor, not where the returns stop.** At d_model 512 the steps are +6.39, +8.56 and +6.56 up to 200,000 pairs, then +3.32 to 400,000; the 11.7M model's steep part ends at 100,000 (+6.35, +6.99, then +2.88). So the 100K floor holds as a minimum, and a student with more data should use it.
+- **That prices the low-resource case, which was the open question.** For Assignment 8's model, a student who can only reach 50,000 pairs loses about 8.6 BLEU against 100,000, and a student at 25,000 about 15. The floor's wording -- use all of it and say so -- is backed by a number, about twice what it was before the fix (4.2 and 8.6).
+- **The smallest model barely uses data.** At d_model 64 the entire 48x range moves BLEU about three points, and one of its six steps is negative. That is the capacity floor, and it is what lets the curve distinguish 'more data does not help' from 'this model is too small to use more data' -- which have opposite fixes.
+- **Epochs: about 35 is enough for Assignment 8's model at 100,000 pairs, with the fix as before.** At d_model 512 validation was best at epoch 25 and within 1% of it from epoch 21 (it ran 30 before the fix). The 11.7M model still needs about twice that: best at epoch 63, within 1% from 54. A larger corpus takes fewer epochs for the same steps, so 'train until validation stops improving' is the instruction that survives a change of corpus size.
+- **The 56M model is still the right choice for Assignment 8, by a smaller margin at the floor.** At 100,000 pairs it scores 29.77 against the 11.7M model's 28.81, a gap of under a point where it was nearly two, and it still converges in under half the epochs. Above the floor the gap is 5 to 7 points. Memory does not rule it out (`colab-memory.md`: 5 to 10 GiB at an 8,000-piece vocabulary, which fits every Colab GPU).
 
 ## Caveats
 
-- **Every run here started its embeddings the old way, and the findings may move (found Nov 27).** SimpleTransformer's embeddings started sqrt(d_model) times the size of the positional encoding, so these models learned word order slowly; at 100,000 pairs and d_model 256, starting them small took BLEU from 15.2 to 28.7 (`embedding-init.md`). A model that can barely use word order may also stop using data or capacity early, so the crossover, where each curve flattens, and the epochs to converge are findings about the old initialization until the curve is rerun with `embedding_init="scaled"` (Task #403).
-- **Two devices, and the wall clocks are not comparable.** The A8 baseline rows ran on Apple Metal on a 64 GiB machine; every curve row ran on an A100-80GB. BLEU and epoch counts transfer between them, wall clock does not, and neither device is what a student gets -- Colab assigns T4, L4 or A100-40GB. That last gap is Task #118.
+- **The A8 baseline rows were not rerun, and still start the embeddings the original way.** The section 'Assignment 8's own configuration' is therefore about the original start; the curve's 100,000-pair point at d_model 256 is the nearest measurement with the fix (28.81), on different splits and a different tokenizer.
+- **The code version of the scaled curve is recorded by hand, not in the results.** Its 21 runs (cluster array 15887306, Nov 30) used the cluster's installed TorchLingo, with `benchmark_a8.py --embed-init scaled` starting the embeddings itself, and each `benchmark.json` records the commit as 'not recorded'. The September runs are the same in this respect.
+- **Two devices, and the wall clocks are not comparable.** The A8 baseline rows ran on Apple Metal on a 64 GiB machine; every curve row ran on an A100-80GB. BLEU and epoch counts transfer between them, wall clock does not, and neither device is what a student gets -- Colab assigns T4, L4 or A100-40GB.
 - **One seed.** Nothing here estimates run-to-run variance, so a BLEU difference smaller than roughly half a point between two of these rows should not be read as real.
 - **Greedy decoding.** No beam search, so the BLEU is a floor rather than the best this model can do.
-- **The one-seed caveat bites hardest on the crossover.** The 25,000 and 50,000 gaps between the 56M and 11.7M models are 0.31 and 0.06 BLEU, both inside the half-point band above. So 'capacity does not help below 50,000 pairs' is properly read as 'capacity does not measurably help', which is a weaker claim and the honest one. The large-corpus gaps of 6 to 7 points are far outside that band and are not in question.
+- **The one-seed caveat bites hardest on the crossover.** The 25,000 and 50,000 gaps between the 56M and 11.7M models are -0.65 and -0.61 BLEU, and +0.96 at 100,000: all just outside the half-point band above, and the two below 50,000 point the same way. So 'capacity does not help below 50,000 pairs' is properly read as 'capacity does not measurably help, and may hurt a little', a weaker claim and the honest one. The large-corpus gaps of 5 to 7 points are far outside that band and are not in question.
 
 ## Corrections to earlier versions of this report
 
 - **Corrected 2026-09-26: 'past 100,000 pairs more data buys very little' was written from an incomplete sweep and is true only of the smaller models.** The first version of this report had three of the seven 56M-parameter runs. At that scale 100,000 to 1,200,000 pairs is worth **+6.29 BLEU**, not the roughly one point seen at 11.7M. The original sentence did say 'at this model size', but it was the report's headline about data and it read as a general lesson.
 - **Corrected 2026-09-26: 'Assignment 8's model is not obviously too small for the data it is given' is wrong at A8's own floor.** That was inferred from the 25,000 and 50,000 points, where capacity does not help. At 100,000 pairs -- which is what A8 actually requires -- the 56M model scores 17.79 against 15.95 and converges in 30 epochs instead of 65. This matters because the earlier wording was passed to the Cowork session, and anyone who acted on it should see this line.
 - **Corrected 2026-09-26: the caveat said 'measured on Apple Metal' when 16 of 18 runs were CUDA on an A100.** Now stated per device group above.
+- **Updated 2026-11-30: the curve is rerun with the embedding fix, and the findings now describe that curve.** The September findings were about models that started their embeddings sqrt(d_model) times too large. The crossover, the 100K floor and the epoch guidance held; the numbers moved, most of all the gap between 56M and 11.7M at 100,000 pairs (from +1.84 to +0.96), and where each model stops using data (11.7M: from 100,000 to 200,000 pairs; 56M: from 800,000 to 400,000, both read through budget caps). The September curve is kept, in its own table.
