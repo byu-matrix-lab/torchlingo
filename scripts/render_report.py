@@ -261,6 +261,11 @@ def render_a8_benchmark(doc: dict) -> str:
     reports the best that much data can do; a capped one reports what it got in the budget.
     Drawing one line through both understates wherever the caps fall.
 
+    Nor does it mix the two embedding starts in one table. A run records
+    ``embedding_init`` when it was not the library's original start; the curve is shown
+    with ``"scaled"``, the September curve beside it for comparison, and never one line
+    through both.
+
     Args:
         doc (dict): Parsed ``a8-benchmark.json``.
 
@@ -268,7 +273,11 @@ def render_a8_benchmark(doc: dict) -> str:
         str: The complete Markdown document.
     """
     cfg, runs = doc["config"], doc["runs"]
-    curve = [r for r in runs if r["split_family"] == "curve" and r["pairs"]]
+    all_curve = [r for r in runs if r["split_family"] == "curve" and r["pairs"]]
+    curve = [r for r in all_curve if r.get("embedding_init") == "scaled"]
+    before = [r for r in all_curve if r.get("embedding_init") is None]
+    if not curve:
+        curve, before = before, []
     baseline = [r for r in runs if r["split_family"] == "a8-baseline"]
     scales = sorted({r["d_model"] for r in curve})
 
@@ -345,35 +354,67 @@ def render_a8_benchmark(doc: dict) -> str:
         for item in doc["design"]:
             out.append(f"- {item.strip()}")
 
+    def curve_table(rows: list[dict]) -> list[str]:
+        lines = [
+            "| pairs | " + " | ".join(f"d_model {d}" for d in scales) + " |",
+            "|" + "---|" * (len(scales) + 1),
+        ]
+        for pairs in sorted({r["pairs"] for r in rows}):
+            cells = []
+            for d in scales:
+                hit = next(
+                    (r for r in rows if r["pairs"] == pairs and r["d_model"] == d), None
+                )
+                if hit is None:
+                    cells.append("—")
+                else:
+                    mark = "" if hit["regime"] == "converged" else r"\*"
+                    cells.append(f"{hit['bleu']:.2f}{mark}")
+            lines.append(f"| {pairs:,} | " + " | ".join(cells) + " |")
+        return lines
+
+    def data_gain(rows: list[dict], d: int) -> tuple[dict, dict] | None:
+        col = sorted((r for r in rows if r["d_model"] == d), key=lambda r: r["pairs"])
+        return (col[0], col[-1]) if len(col) >= 2 else None
+
     out += ["", "## The learning curve", ""]
-    header = "| pairs | " + " | ".join(f"d_model {d}" for d in scales) + " |"
-    out += [header, "|" + "---|" * (len(scales) + 1)]
-    for pairs in sorted({r["pairs"] for r in curve}):
-        cells = []
-        for d in scales:
-            hit = next(
-                (r for r in curve if r["pairs"] == pairs and r["d_model"] == d), None
-            )
-            if hit is None:
-                cells.append("—")
-            else:
-                mark = "" if hit["regime"] == "converged" else r"\*"
-                cells.append(f"{hit['bleu']:.2f}{mark}")
-        out.append(f"| {pairs:,} | " + " | ".join(cells) + " |")
+    if before:
+        out += [
+            (
+                'Every point started its embeddings at N(0, 1/d_model), `embedding_init="scaled"`. '
+                "The same curve with the library's original start, run in September, follows "
+                "below it: same splits, tokenizer, seed and step budget, so the two differ by "
+                "the start alone."
+            ),
+            "",
+        ]
+    out += curve_table(curve)
     out += ["", "An asterisk marks a budget-capped point: a floor, not a ceiling.", ""]
 
     for d in scales:
-        col = sorted((r for r in curve if r["d_model"] == d), key=lambda r: r["pairs"])
-        if len(col) < 2:
+        span = data_gain(curve, d)
+        if span is None:
             continue
-        params = col[0]["parameters"]
-        first, last = col[0], col[-1]
+        first, last = span
         factor = last["pairs"] / first["pairs"]
-        out.append(
-            f"- **d_model {d}** ({params:,} parameters): {factor:.0f}x the data, from "
-            f"{first['pairs']:,} to {last['pairs']:,}, moves BLEU "
-            f"{first['bleu']:.2f} to {last['bleu']:.2f} — **{last['bleu'] - first['bleu']:+.2f}**."
+        line = (
+            f"- **d_model {d}** ({first['parameters']:,} parameters): {factor:.0f}x the data, "
+            f"from {first['pairs']:,} to {last['pairs']:,}, moves BLEU "
+            f"{first['bleu']:.2f} to {last['bleu']:.2f} — **{last['bleu'] - first['bleu']:+.2f}**"
         )
+        old = data_gain(before, d) if before else None
+        if old is not None:
+            line += f"; with the original start, {old[1]['bleu'] - old[0]['bleu']:+.2f}"
+        out.append(line + ".")
+
+    if before:
+        out += [
+            "",
+            "### The same curve with the original embedding start (September 2026)",
+            "",
+        ]
+        out += curve_table(before)
+        out += ["", "An asterisk marks a budget-capped point: a floor, not a ceiling."]
 
     # What capacity is worth at each corpus size, computed rather than typed. The findings
     # below quote these numbers in prose, and prose is where a figure goes stale unnoticed --
@@ -400,25 +441,41 @@ def render_a8_benchmark(doc: dict) -> str:
             {r["pairs"] for r in curve if r["d_model"] == small}
             & {r["pairs"] for r in curve if r["d_model"] == large}
         )
+
+        def gap(rows: list[dict], pairs: int) -> tuple[dict, dict] | None:
+            lo = next(
+                (r for r in rows if r["pairs"] == pairs and r["d_model"] == small), None
+            )
+            hi = next(
+                (r for r in rows if r["pairs"] == pairs and r["d_model"] == large), None
+            )
+            return (lo, hi) if lo and hi else None
+
         if pairs_both:
+            head = f"| pairs | d_model {small} | d_model {large} | difference |"
+            rule = "|---|---|---|---|"
+            if before:
+                head += " with the original start |"
+                rule += "---|"
             out += [
                 "",
                 f"### What capacity buys: d_model {large} minus d_model {small}",
                 "",
-                f"| pairs | d_model {small} | d_model {large} | difference |",
-                "|---|---|---|---|",
+                head,
+                rule,
             ]
             for pairs in pairs_both:
-                lo = next(
-                    r for r in curve if r["pairs"] == pairs and r["d_model"] == small
-                )
-                hi = next(
-                    r for r in curve if r["pairs"] == pairs and r["d_model"] == large
-                )
-                out.append(
+                lo, hi = gap(curve, pairs)
+                row = (
                     f"| {pairs:,} | {lo['bleu']:.2f} | {hi['bleu']:.2f} | "
                     f"**{hi['bleu'] - lo['bleu']:+.2f}** |"
                 )
+                if before:
+                    old = gap(before, pairs)
+                    row += (
+                        f" {old[1]['bleu'] - old[0]['bleu']:+.2f} |" if old else " — |"
+                    )
+                out.append(row)
 
     out += ["", "## What it means", ""]
     for finding in doc["findings"]:
