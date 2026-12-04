@@ -34,17 +34,17 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
-| #407 | **P2** | `torchlingo-private/hpc/` onto byurc | **hyg** | Open — Eric asked Nov 27 for every project's cluster scripts; after array 15887306 is collected (details) |
-| #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. The harness and its healthy control are done (that control found the embedding defect, now `embedding_init`). Decide whether TorchLingo runs as shipped, `"scaled"`, or both; run the six injected failures in both tools; classify each response as stops, warns or silent. Two things live only in the Nov 27 session's scratch directory and must be redone, not looked for: the healthy control with the fix (BLEU 77.3 on the reverse task, quoted in PR #429; `results/raw/rq3_failures.json` holds only the as-shipped control), and the Joey NMT venv that `--joey-python` points at, which needs RQ1's two drift fixes (`importlib_metadata`, the scheduler's `verbose`). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
-| #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | Open — IWSLT14 de-en plus one course language, several seeds. Metrics: BLEU and chrF with signatures, COMET. Time: install, training, tokens/s, decode, GPU-hours. TorchLingo has no tied embeddings, so Joey NMT's config follows ours |
+| #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. **Runs done Dec 4**: all six scenarios in Joey NMT and in TorchLingo both as shipped and `"scaled"` (`results/raw/rq3_failures.json`; the Joey venv is now `experiments/setup_joey.sh`). Healthy control: 4.09 as shipped, 56.54 scaled, 84.84 Joey; PR #429's 77.3 for scaled came from a lost run and does not reproduce. **Left: Eric decides which TorchLingo the paper reports** (as shipped, scaled, or both), then the section is written (Task #399). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
+| #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | **Course language running since Dec 4** (arrays 16064108 rows 0, 2 and 4, and 16064589 rows 1, 3 and 5; `torchlingo-private/hpc/manifests/rq4.txt`): English–German 100,000 pairs, both tools, three seeds, matched as `experiments/rq4_joey.py` documents (noam, the one schedule both share; scaled embeddings; untied). Left: collect; add IWSLT14 de-en rows (data from HF `may-ohta/iwslt14`, staged to the cluster); COMET on the saved `test.hyp` files; install time and GPU-hours for the time comparison |
 | #398 | **P2** | Comparison study: wire the results into the paper | **lib** | Open — `tools/compute.py` from `results/raw/` to `results/results.json`, macros and tables through reportkit's `gen`, a claim registered for every comparative, and the `PYTHONHASHSEED` determinism test |
 | #399 | **P2** | Comparison study: write the paper | **lib** | Open — one section per research question, review build, 8 pages, anonymized. Aim Dec 18 |
 | #400 | **P2** | Comparison study, RQ1: Joey NMT's README Colab path | **lib** | Open — its notebook's `datasets` and `trust_remote_code` step. The documented tutorial on Python 3.10 to 3.14 and the release-day control are done |
 | #401 | **P2** | Comparison study, RQ2: which concepts the course notebooks write out | **lib** | Open — 23 concepts are measured in each tool's source; not yet which of them CS 479's notebooks implement inline, such as A8's length cap and tutorial 8's beam search |
+| #171 | **P2** | Tell students a seed does not make a GPU run reproducible | **L9** | **Waiting on Cowork** — `CLAUDE.md` carries it since Dec 4 (Conventions). Asked in the Dec 4 hand-off: should Lecture 9, the A9 handout or the Final Project page say it, since students compare GPU runs' BLEU? |
+| #413 | **P3** | Put the small end's second seed into `reports/a8-benchmark.md` | **L8c** | Open — **runs done Dec 4** (array 16063069) and answered to Cowork: at 25,000 pairs the 56M model is below the 11.7M one in both seeds (−0.65, −1.14), at 50,000 the gap flips sign (−0.61, +0.55). The report still quotes seed 1 alone and calls both "no better". Add the four records (`torchlingo-private/data/curve-results/.../work-*-scaled-s2/`) through `collect_benchmark.py` and the renderer, with a seed column, and restate the crossover paragraph |
 | #291 | **P3** | NLLB plumbing through the accessory | **lib** | Open — A12's cell 21 reloads NLLB and decodes greedily by hand where `load_nllb` does it |
 | #293 | **P3** | Should tutorials 1 to 8 have stopping cells? | **hyg** | Open — none has a prediction, decision or TODO. Eric decides; candidates from the review: tutorial 1's ids, tutorial 2's ship decision, tutorial 3's rebuild prediction, tutorial 4's alignment accuracy, tutorial 6's which check catches the broken corpus |
 | #294 | **P3** | Small duplications across notebooks | **lib** | Open — the tiny phrase model in Lecture 7 and tutorials 3 and 8; per-head capture in 8b and input hooks in 8c (F10); tutorial 7 rebuilds a model by hand where `load_model` works; tutorial 6 repeats one `train_model` call four times. The rest of `NOTEBOOK_LIBRARY_REVIEW.md`, F10 to F17, is here too |
-| #171 | **P3** | Document GPU nondeterminism next to the seeding conventions | **L9** | Open — draft wording below; two identical Apple-GPU runs scored BLEU 8.36 and 8.53 |
 | #82 | **P3** | Add an on-target language check to `torchlingo.diagnostics` | **lib** | Open |
 | #167 | **P3** | Prune merged branches and stale worktrees | **hyg** | **Left:** `myles_testing` (ask Myles), `coulson`, and four local branches whose commits are not in `main` |
 | #132 | **P3** | Quick Start has no notebook, and its badge opens a different one | **lib** | Open — **was only ever in the session mirror** |
@@ -72,13 +72,14 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #91 | **P3** | `metric_comparison.json` records no BLEU signature | **lib** | Open — nothing blocks it |
 | #249 | **P3** | Roadmap gap: what to do when training goes wrong | **lib** | Open — `concepts/training.md` has the loop, not batch size against learning rate or overfitting on a small corpus |
 | #250 | **P3** | Roadmap gap: model size against latency | **lib** | Open — what a student meets when a Colab session is slow |
-| #251 | **P3** | Roadmap gap: teach the training-budget episode | **lib** | Open — "which lever are you pulling?", from `reports/training-budget.md` |
+| #251 | **P3** | Roadmap gap: teach the training-budget episode | **lib** | Open — "which lever are you pulling?", from `reports/training-budget.md`. Unblocked Dec 4: rerun with the embedding fix, budget beats data by 3x, not 7x, and the data's gain is now significant (+1.53 BLEU), so teach "both levers move it; one more" rather than "data did nothing" |
+| #415 | **P3** | The cosine schedule spans `--epochs`, not the step budget | **lib** | Open — found Dec 4. `train_model` sets the cosine's length to `num_epochs * len(train_loader)`, but the learning curve passes `--epochs 400` with a 100,000-step budget, so at 100,000 pairs the cosine spans about 625,000 steps and the rate has barely decayed when the budget stops the run; at 25,000 pairs, about 156,000. Every curve point trained on a schedule that depends on corpus size, which `reports/a8-benchmark.md` does not say. Decide: cap `total_steps` at `cfg.num_steps` in `train_model` (a library change, so held for the term boundary like Tasks #327 to #336), and say it in the report either way |
 | #337 | **P3** | Colab plumbing in `colab.py` alone | **lib** | Open — review R1. `is_colab`, `mount_drive` and `default_checkpoint_dir` live in `training_checkpoint.py`, whose example still shows them. Cost S. **Students now: no behavior change**; the old import path is re-exported for a term, and no notebook imports these names. To discuss with Eric |
 | #340 | **P3** | Runnable Examples on the 15 names notebooks call most | **lib** | Open — review R13 part 2. None of `train_model` (9 notebooks), `SimpleTransformer` (8), `NMTDataset`, `SentencePieceVocab`, `collate_fn` (6 each), `translate_batch`, the reference `beam_search_decode`, `SimpleVocab`, `SimpleSeq2SeqLSTM`, `load_checkpoint`, `TrainResult`, or the harness's `NLLBTranslator`, `nllb_codes`, `load_nllb` and `fine_tune` has an Examples section. Follow `translate_to_file`'s tiny `SimpleVocab` and `SimpleTransformer` pattern. Cost M. **Students now: no behavior change**; docstrings only |
 | #281 | **P4** | No assignment notebook leaves a lesson to a tutorial: A7 to A11 | **L7** | Open — Eric, Oct 25: tutorials carry no points, so students pressed for time skip them, and the assignment notebooks are load-bearing; Oct 26: tutorials are required reading, with the assignment notebooks as the safety net. Done Oct 25 for A12 to A14, the assignments still to come: A12 relies on no tutorial; A13 and A14 gained a sentence each on beam search and chrF (PR #345). A7 to A11 have run; audit them for the next offering, against the proposals Eric agreed Oct 26 in `torchlingo-private/notes/course/NEXT-OFFERING.md`, "Tutorials into assignments" (fold Tutorial 3 into A8, Tutorial 2 into A6, Tutorial 9 into A14's stretch; merge Tutorials 7 and 8; retire 5; keep 1, 4 and 6). Cowork judged those from the roadmap's notebook entries, so check each against the notebooks themselves |
 | #292 | **P4** | Decisions and named ingredients in the lectures already run | **L5** | Open — stopping cells: Lecture 5 (predict *c*), A8 (predict the duplicate share, then print the most repeated), A9's Part B (the choice its markdown promises), A11 (will COMET confirm A9's BLEU verdict?); name gradient clipping, dropout and the learning rate in Lectures 7, 8a and 9; and Lecture 8c's student code is tensor plumbing, where a `which_head` exercise would be about translation |
 | #247 | **P4** | The A8 kickoff's cap and dedupe become the student's | **L8a** | Open — the roadmap's one notebook rated **high** |
-| #248 | **P4** | Does "about 35 epochs" hold for a student with 30K pairs? | **L8a** | Open — a measurement, for the A8 handout |
+| #248 | **P4** | Does "about 35 epochs" hold for a student with 30K pairs? | **L8a** | Open — **measured Dec 4**: A8's recipe (words, 56M at this vocabulary 76.7M, scaled) on 30,000 pairs stopped itself at epoch 30 of 35, best epoch 23, BLEU 8.96 (`torchlingo-private/data/lecture05-claims/a8-recipe-30000/result.json`; at 10,000 pairs, best epoch 32). So 35 epochs are enough. Left: write it into `notes/reports/` and have the next A8 handout follow it |
 | #170 | **P4** | Mixed precision for A9's runs, if a Colab GPU shows it pays | **L9** | Open — **measure first**; A9 has run this term (see below) |
 | #304 | **P4** | A12's question 3 answerable without opening `nearest-10.tsv` | **L12** | Open — Coulson, Oct 30: the file is hard to read. Its rows are aligned (checked Nov 3), but it is long format, ten rows per test sentence, pandas quotes any field with a quote, tab or line break, and `read_lines` keeps line-break characters such as U+2028 inside a sentence, which a viewer shows as new rows. Add a cell that prints the sentences the nearest examples changed, each with its reference, both translations and its ten examples. No change this term (Eric, Nov 3) |
 | #305 | **P4** | A12's question 7 judgeable by a student who does not speak the language | **L12** | Open — Coulson, Oct 30: a student cannot tell whether a pronoun or term was settled in a language they do not read. Give it what A13's question 6 has (Google Translate's English of each output), or mark which words of the reference each of `hyp_5`, `hyp_placebo` and `hyp_before` shares. The question's wording on the Learning Suite page is Cowork's. No change this term (Eric, Nov 3) |
@@ -163,25 +164,12 @@ A9 should use the same setting, and A9 is where students retrain anyway.
 if the gain is material, A9's settings say to use it for both of A9's runs, with the time estimates
 updated to match.
 
-### #171 Document GPU nondeterminism next to the seeding conventions
+### #171 Tell students a seed does not make a GPU run reproducible
 
-On 2026-09-28 two runs with the same seed, code and data on an Apple GPU scored BLEU 8.36 and
-8.53. Float addition is not associative and GPU kernels may sum in a different order each run, so
-a seed buys reproducibility on a CPU only. Nothing in `CLAUDE.md` says so, and a difference
-between two GPU runs is easy to read as the effect of a change. Draft for `CLAUDE.md`'s
-Conventions, after the bucketing paragraph:
-
-> **A seed makes a run reproducible on a CPU, not on a GPU.** GPU kernels may sum in a different
-> order from run to run, and float addition is not associative, so two runs with the same seed,
-> code and data drift apart: two identical runs on an Apple GPU scored BLEU 8.36 and 8.53. So a
-> difference between two GPU runs is not evidence until it is larger than that drift; compare
-> several seeds, or reproduce on a CPU, before attributing it to a change. Tests that assert
-> exact equality run on the CPU for this reason. Checkpoints save every random generator, so what
-> a seed *does* control survives a resume.
-
-Open question before landing it: whether Lecture 9 or the A9 handout should say the same to
-students, since A9 compares two GPU runs' BLEU. **Done when** `CLAUDE.md` carries it and that
-question is answered.
+`CLAUDE.md`'s Conventions carry the rule for this side since Dec 4. Left: whether Lecture 9, the
+A9 handout or the Final Project page should say the same to students, since A9 and the Final
+Projects compare GPU runs' BLEU. Asked of Cowork in the Dec 4 hand-off. **Done when** answered,
+and the text placed if the answer is yes.
 
 ### #169 Wrap the plumbing, keep the lesson inline, in every notebook
 
@@ -274,32 +262,6 @@ question is now purely about *links*, not about expressing the mapping.
 
 Decks cite filenames and Colab badges embed paths, so a rename mid-semester breaks a link a
 student is holding. Cowork asked to be told before any rename.
-
-### #407 `torchlingo-private/hpc/` onto byurc
-
-Eric, Nov 27: every active project's cluster scripts use byurc (`~/Projects/byurc`; its README,
-and DESIGN.md's "Migrating mtsurvey" section for the per-tool recipe). Asked of this session by
-byurc's contact session on Nov 30, and deferred until array 15887306 was collected, since it
-was submitted with the old scripts; collected Nov 30, so this is unblocked.
-
-- Code reaches the cluster through git, not rsync (Eric, Nov 30: *"shouldn't we use Git to
-  move key files to and from the supercomputer?"*): a clone checked out at a pinned commit,
-  pulled with read-only access, so each run's `benchmark.json` can record the commit it ran.
-  Array 15887306's runs record it as "not recorded". Small results (`benchmark.json`, logs) come back
-  and are committed on this side; the corpus and checkpoints stay rsync'd.
-
-- A `byurc.toml` at the repository root: project name, marker, `logs_dir`; `[job]` python,
-  venv, `require_cuda`, `hf_offline`.
-- Each of `canary.sh`, `curve_array_job.sh`, `embed_init_array_job.sh` starts with
-  `source "$BYURC_HOME/bin/job_preamble.sh"` and reads its row with `byurc row`.
-- Hand-written `sbatch --partition=cs --qos=cs --array=...` becomes a line manifest and `byurc
-  submit --manifest M --array A --walltime ... --tier ... --queue-anyway SCRIPT`, which leaves the
-  partition unnamed (ORC rule 3) and records the submission.
-- Every laptop-to-cluster call, `stage_curve_data.sh` included, goes through `byurc ssh -- ...`,
-  and rsync through `-e "$(byurc ssh --rsync-e)"`. One tool per commit; ask Eric before pushing.
-  Friction goes back to byurc's contact session.
-
-This replaces the old Task #129, extracting a shared `~/Projects/hpc`: byurc is that extraction.
 
 ## What the roadmap needs from this side
 

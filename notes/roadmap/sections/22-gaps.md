@@ -11,8 +11,8 @@ batch size against learning rate, or what overfitting looks like on a small corp
 
 **How much data is enough.** Still open in general. The material has a measured answer to a
 better question, *which lever are you actually pulling?*: at this scale, training longer
-helped and more data did not, and the first attempt to answer it was wrong in a way only a
-control run caught. The numbers are in `notes/reports/training-budget.md`. The episode is worth
+helped about three times as much as 20% more data, and the first attempt to answer it was
+wrong in a way only a control run caught. The numbers are in `notes/reports/training-budget.md`. The episode is worth
 teaching directly.
 
 **Inference cost in practice.** `concepts/decoding.md` covers beam search's cost and why a

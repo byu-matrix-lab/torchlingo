@@ -141,6 +141,15 @@ trained 1.86x faster per batch (on an Apple GPU, synthetic text). The A8 kickoff
 with `create_dataloaders(..., use_bucketing=True)`, seeding Python's `random`, which the bucketing
 sampler shuffles with.
 
+**A seed makes a run reproducible on a CPU, not on a GPU.** GPU kernels may sum in a different
+order from run to run, and float addition is not associative, so two runs with the same seed,
+code and data drift apart: two identical runs on an Apple GPU scored BLEU 8.36 and 8.53
+(2026-09-28). A different seed moves a result further: on Dec 4, 2026 a second seed moved one
+capacity-table model by up to 0.6 BLEU. So a difference between two GPU runs is not evidence
+until it is larger than that; compare several seeds, or reproduce on a CPU, before attributing
+it to a change. Tests that assert exact equality run on the CPU for this reason. Checkpoints save
+every random generator, so what a seed *does* control survives a resume.
+
 ## Workflow after code changes
 
 1. **Format and lint**: `ruff check --fix src tests && ruff format src tests`
@@ -531,7 +540,7 @@ describing shipped work as pending. If it carries something durable, move that t
 Three things are **not** tasks and must not be filed as them: a standing habit, a watch item, and
 a finding. A watch item in particular looks like a task and never completes.
 
-The cost is not tidiness. A measurement of training budget beating data by roughly 7x sat inside a
+The cost is not tidiness. A measurement of training budget beating data by roughly 7x (3x once the embedding fix was in) sat inside a
 task entry for days, where nobody would look — and it was the prior for a learning-curve
 experiment later designed without it. It now lives in `notes/reports/training-budget.md`.
 
