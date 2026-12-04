@@ -102,8 +102,15 @@ than twice become `<unk>`, and 1,824 of the 2,000 translations contain one. Four
 
 German-shaped openings, then nothing of the sentence. The first is the best of the twelve I kept.
 Suggested line: *"On 10,000 pairs, A8's model scored BLEU 3.6: German-sounding fragments, most with
-unknown words."* A 30,000-pair run of the same recipe, for contrast, is still training; I will add it
-in the pull request if it finishes before I hand back, and otherwise next time.
+unknown words."*
+
+For contrast, the same recipe on 30,000 pairs, scored on the same 2,000: **BLEU 9.0, chrF 30.9**,
+still with unknown words in most sentences (1,646). It begins to carry meaning: *Help them find you
+in the ways they are most likely to search.* comes out *Helfen Sie ihnen in der `<unk>` wie sie am
+besten `<unk>` sind.*, and *One way is to study Alma ...* opens *Eine Möglichkeit, Alma im
+Grundlagendokument zu lesen ...*. Tripling the data multiplied BLEU by 2.5. If the slide wants a
+second line: *"On 30,000 pairs, 9.0: the gist of short sentences, still full of gaps."* It stopped
+itself at epoch 30 of 35 (best at epoch 23), so "about 35 epochs" is enough at that size.
 
 **(b)** The three runs behind the 7x, rerun with the fix: the same course corpus before and after
 it grew 20% (53,520 and 64,311 pairs), the same model, scored on the 1,889 held-out pairs:
@@ -135,7 +142,7 @@ should go in the notebook too.
 ## Tasks
 
 On this side: the long jump and the "like" pair are closed. The second seed stays open only to put
-it into the benchmark report. The Lecture 5 rerun closes with this hand-off, unless the 30,000-pair
-contrast is still to come. The GPU question waits on your answer above. New, and not course work:
+it into the benchmark report. The Lecture 5 rerun closes with this hand-off, and so does a question
+from the A8 handout, whether 35 epochs suit a student with 30,000 pairs (they do). The GPU question waits on your answer above. New, and not course work:
 the learning curve's learning-rate schedule spans its epoch cap rather than its step budget, which
 the benchmark report should say.
