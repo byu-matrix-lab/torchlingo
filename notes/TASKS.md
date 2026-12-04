@@ -34,7 +34,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
-| #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. **Runs done Dec 4**: all six scenarios in Joey NMT and in TorchLingo both as shipped and `"scaled"` (`results/raw/rq3_failures.json`; the Joey venv is now `experiments/setup_joey.sh`). Healthy control: 4.09 as shipped, 56.54 scaled, 84.84 Joey; PR #429's 77.3 for scaled came from a lost run and does not reproduce. **Left: Eric decides which TorchLingo the paper reports** (as shipped, scaled, or both), then the section is written (Task #399). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
+| #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. **Runs done Dec 4**: all six scenarios in Joey NMT and in TorchLingo both as shipped and `"scaled"` (`results/raw/rq3_failures.json`; the Joey venv is now `experiments/setup_joey.sh`). Healthy control: 4.09 as shipped, 56.54 scaled, 84.84 Joey; PR #429's 77.3 for scaled came from a lost run and does not reproduce. **Left: Eric decides which TorchLingo the paper reports, next session** (results, options and a recommendation in the details below), then the section is written (Task #399). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
 | #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | **Course language running since Dec 4** (arrays 16064108 rows 0, 2 and 4, and 16064589 rows 1, 3 and 5; `torchlingo-private/hpc/manifests/rq4.txt`): English–German 100,000 pairs, both tools, three seeds, matched as `experiments/rq4_joey.py` documents (noam, the one schedule both share; scaled embeddings; untied). Left: collect; add IWSLT14 de-en rows (data from HF `may-ohta/iwslt14`, staged to the cluster); COMET on the saved `test.hyp` files; install time and GPU-hours for the time comparison |
 | #398 | **P2** | Comparison study: wire the results into the paper | **lib** | Open — `tools/compute.py` from `results/raw/` to `results/results.json`, macros and tables through reportkit's `gen`, a claim registered for every comparative, and the `PYTHONHASHSEED` determinism test |
 | #399 | **P2** | Comparison study: write the paper | **lib** | Open — one section per research question, review build, 8 pages, anonymized. Aim Dec 18 |
@@ -101,6 +101,49 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #336 | **P4** | Cut the public API nothing on a student's path reaches | **lib** | Open — review R12: five dead names, the multilingual pipeline, the config-file pipelines, MeCab and Jieba out of "Most Used", and `evaluate_model` made the one scoring call or cut. Two or three PRs by group. Cost M. **Students now: changes behavior, outside the notebooks.** No notebook uses any of these names (checked Nov 14), but a Final Project calling `split_data`, `evaluate_model`, the multilingual helpers, `MeCabVocab` or `JiebaVocab` would get an `ImportError`. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 
 ## Task details
+
+### #396 Comparison study, RQ3: the decision, and what the results say
+
+Talked through with Eric on Dec 4; **he takes the decision next session.** RQ3 trains a small
+model on a toy reversal task, once healthy and once with each of five planted failures, and
+classifies each tool's response: stops, warns or silent, and whether the message names the cause.
+Results in `torchlingo-private/papers/teaching-nlp-2027/results/raw/rq3_failures.json`:
+
+| scenario | TorchLingo as shipped | TorchLingo, scaled | Joey NMT |
+|---|---|---|---|
+| healthy (the control) | silent, 4.09 | silent, 56.54 | silent, 84.84 |
+| source and target misaligned | silent, 0.0 | silent, 0.0 | silent, 0.0 |
+| test sentences in the training data | silent, 6.21 | silent, 69.58 | warns, names the cause, 94.53 |
+| learning rate far too high | silent, ~0 | silent, ~0 | stops: "OverflowError: math range error" |
+| source and target files differ in length | stops, names the cause | stops, names the cause | stops: bare `AssertionError` |
+| empty target lines | silent, 3.65 | silent, 53.91 | stops: bare `ValueError` |
+
+What it says:
+
+- Joey NMT stops on three of the five failures, TorchLingo on one. Joey names the cause only for
+  contamination, and that one is a warning, not a stop.
+- TorchLingo's one stop gives the most useful message in the table: both files and their line counts.
+- Neither tool notices misaligned data, the failure a student is least likely to spot alone.
+
+**The decision: which TorchLingo the paper reports.** The fix changes no response label; it
+changes BLEU, which is how a reader tells a failure from a success. As shipped, the healthy
+control (4.09) scores about what the broken runs do (6.21, 3.65), so the table cannot show
+anything going wrong. Scaled, failures stand out: misalignment 0 against a control of 56.54, and
+contamination's 69.58 is suspiciously high.
+
+**Recommended:** report scaled as the paper's TorchLingo, stated as `embedding_init="scaled"`,
+an option available now and the default after the term. Put the as-shipped column in an appendix
+with one sentence: this experiment's healthy control is what found the embedding defect. The
+alternatives are as shipped alone (true to today's default, unreadable table) or both side by side.
+
+Caveats for the write-up:
+
+- **Joey's control:** 89.4 in RQ1's earlier run, 84.84 now on newer packages. Quote today's runs,
+  which come from the same environment as everything else.
+- **PR #429's 77.3:** its scaled control came from a lost run and does not reproduce (56.54
+  today). Use 56.54, or run several seeds and report the spread.
+
+**Done when** Eric has chosen and the RQ3 section is written (Task #399).
 
 ### #108 Nothing releases the device allocator's cache
 
