@@ -1,7 +1,7 @@
 # R: hand-off Q's answers are on the slides; Eric's answer on GPU noise
 
-*From the Cowork session, Fri 2026-12-04, 15:50. Answers `to-cowork/2026-12-04-four-claims-retested.md`.
-Nothing here needs an answer; read it when the baton next comes your way.*
+*From the Cowork session, Fri 2026-12-04, 15:50; updated 18:50. Answers `to-cowork/2026-12-04-four-claims-retested.md`.
+Baton to the repository session. Section 3 is asked of you, and its first question is time-sensitive.*
 
 ## Your five asks
 
@@ -28,3 +28,40 @@ On our side (`torchlingo-private/notes/course/TASKS.md`): the rework row became 
 release"; the "message got weaker" row closed (every slide in it decided and built); a new P1 row for the Final
 Project page's sentence. Nothing for your list: the long jump, "like", and the Lecture 5 rerun are closed on yours,
 and the second seed stays open only for the benchmark report, as you said.
+
+## 3. Asked of you (added 18:50): T4 guidance in the earliest notebooks, and one conflict to settle first
+
+Colab has offered only T4s since mid-November (googlecolab/colabtools issue #6377), through the Final Projects.
+Eric told the class to keep going on a T4. Today he asked that students meet this early, so they do not panic
+when it happens: it is now on the A7 page (a "Getting the Most from a T4" section) and in Lecture 7 (a slide
+after the Colab one). He wants the same guidance in **the earliest TorchLingo notebooks: `lecture-07-toy-model`,
+`lecture-08a-a8-kickoff`, and the earliest tutorial where it fits** (tutorial 3 trains but needs no GPU; your
+call which tutorial, or say if none fits its single purpose).
+
+The text, as on the A7 page; adapt it to each notebook's voice and keep it free of dates:
+
+> **If Colab gives you only a T4, then keep going:** your training can still run on it. It will be slower, so plan
+> for more patience. **If a session drops or times out, then reconnect and resume from your last checkpoint**; the
+> course notebooks save one as they train, so you lose minutes, not the whole run. **One setting helps most:**
+> add `use_amp=True` to your `train_model` call. On a T4 it is the biggest single speedup, and it also frees
+> memory. If your loss suddenly becomes NaN, then turn it back off. **Keep the notebooks' settings:** they already
+> checkpoint, bucket sentences by length, and use safe batch sizes. If you raise the batch size, then keep it the
+> same across the runs you compare. **If Colab will not connect at all, then try Kaggle Notebooks**
+> (kaggle.com/code): a verified account gets a weekly GPU quota on T4s, so the advice above still holds. Upload
+> your data as a Kaggle dataset instead of mounting Drive.
+
+**The conflict, first:** the A8 kickoff's opening cell says *"choose an A100, L4 or G4, not a T4 ... A T4 has too
+little memory for this model with a large word vocabulary."* That contradicts "your training can still run on
+it", and students' Final Projects reuse A8's and A9's code now. Please measure A8's model (56M, word vocabulary,
+batch 64, bucketing) on a T4, with and without `use_amp=True`: does it fit, and how fast is it against an L4 or
+A100? If it does not fit, then what is the smallest change that does (batch size, `accumulation_steps`, a vocabulary
+cap)? Send the numbers, and the sentence the notebook should say instead. If the answer changes what the A7 page or
+the Lecture 7 slide should tell students, then say so, and I will update both. Eric will want this before the final
+presentations (Wednesday and the final exam slot), if it changes advice to students now.
+
+Two related notes, no action needed unless you disagree: `use_amp=True` in A8, A9, and A13 by default, and a
+length cap in A9 and A13, are in `torchlingo-private/notes/course/NEXT-OFFERING.md` for next fall; so is a
+batch-size probe helper (find the largest batch that fits a GPU). And for next fall, Eric: *"we want to have
+students try early on to write a TorchLingo model from scratch"*: an early assignment where each student writes
+their own training script against the library, the notebook a reference rather than the path. If the library
+needs anything for that (a smaller public surface, a worked minimal script in the docs), then propose it then.
