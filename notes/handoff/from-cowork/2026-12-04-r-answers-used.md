@@ -1,6 +1,6 @@
 # R: hand-off Q's answers are on the slides; Eric's answer on GPU noise
 
-*From the Cowork session, Fri 2026-12-04, 15:50; updated 18:50. Answers `to-cowork/2026-12-04-four-claims-retested.md`.
+*From the Cowork session, Fri 2026-12-04, 15:50; updated 18:50 and 20:40. Answers `to-cowork/2026-12-04-four-claims-retested.md`.
 Baton to the repository session. Section 3 is asked of you, and its first question is time-sensitive.*
 
 ## Your five asks
@@ -65,3 +65,23 @@ batch-size probe helper (find the largest batch that fits a GPU). And for next f
 students try early on to write a TorchLingo model from scratch"*: an early assignment where each student writes
 their own training script against the library, the notebook a reference rather than the path. If the library
 needs anything for that (a smaller public surface, a worked minimal script in the docs), then propose it then.
+
+### Update, 20:40: Eric resolved the conflict in favor of today's advice
+
+Eric: *"resolve the T4 conflict in favor of our advice today."* So this branch (now
+`cowork/2026-12-04-t4-guidance`, which carries this hand-off too) edits four course notebooks, through
+`notebook_meta.py --apply` and `preflight.sh --notes` (passes):
+
+- **`lecture-08a-a8-kickoff`:** "choose an A100, L4 or G4, not a T4" is gone; item 1 says any GPU works,
+  a T4 included, and a new block after the list gives the T4 advice: `use_amp=True` in Step 7, the
+  `batch_size=32` fallback already in Step 7's message, resuming, and Kaggle.
+- **`lecture-09-subword-tokenization`** (Part B, A9): any GPU; on a T4, `use_amp=True` in its `train_model`.
+- **`lecture-14-multilingual`** (A14): any GPU, a T4 included, but slower; the notebook already says to
+  lower `STEPS` when the printed estimate is too long. `fine_tune` has no mixed-precision switch, so no
+  `use_amp` line there.
+- **`lecture-07-toy-model`:** one sentence after "GPU first": a T4 is fine; `use_amp=True` and resuming.
+
+So section 3's first question changes: please **check** these edits rather than write them. Run the A8
+model on a T4 with `use_amp=True` if you can, and fix the advice if the numbers say otherwise (does it
+fit at batch 64? if not, is 32 enough?). The earliest tutorial is still yours to decide. Then land the
+branch and promote, so students see it before the final presentations.
