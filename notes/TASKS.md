@@ -65,7 +65,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #402 | **P3** | The comparison study's RQ3 runs leave `checkpoints/model_best.pt` behind | **lib** | Open — its TorchLingo runs call `train_model` with a validation loader and no `save_dir`, which writes `./checkpoints/` (Task #331); pass `save_dir` into each run's work directory |
 | #74 | **P3** | Diagnose the 93 docs warnings | **hyg** | Open — **the anchor half shipped** in PR #51 |
 | #81 | **P3** | Fail the build on hand-typed generated numbers | **hyg** | Open |
-| #254 | **P3** | One way to wait for a GitHub run, shared by the scripts | **hyg** | Open — `promote_course.sh` and `land_pr.sh` each carry a loop, and four more were typed on Oct 16–17 |
+| #254 | **P3** | One way to wait for a GitHub run, shared by the scripts | **hyg** | Open — `promote_course.sh` and `land_pr.sh` each carry a loop, and four more were typed on Oct 16–17. Dec 4 added a case: a run that never starts (Eric: file it, P3) |
 | #255 | **P3** | `student_path.sh --at COMMIT`: run a notebook as it was | **hyg** | Open — showing a fix fails before and passes after took three hand extractions on Oct 16 |
 | #256 | **P3** | Check `TASKS.md` itself: duplicate entries, rows without bodies, empty sections | **hyg** | Open — the Oct 17 clean-up was mostly mechanical |
 | #89 | **P3** | Fail the docs build when a page is off-nav | **hyg** | Open |
@@ -430,6 +430,15 @@ deadline, and a stop at the first authentication failure.
 three things, treats any other failed call as "not yet", prints a timestamped line per poll, and
 exits with the run's conclusion. **Done when** `promote_course.sh` and `land_pr.sh` call it
 instead of their own loops, and `CLAUDE.md`'s Commands list names it.
+
+**And a run that never starts** (Dec 4). PR #449's merge returned a GitHub 502 yet merged, and
+GitHub never fired the push event: `main`'s CI had no run for the merge commit, so
+`promote_course.sh --await` printed "workflow tests_and_build (not started)" every 30 seconds
+with nothing coming. It was noticed after about five minutes and unstuck by hand with
+`gh workflow run tests_and_build.yml --ref main`. So `await_run.sh` should tell "queued" from
+"absent": when no run exists for the commit a few minutes after it reached `main`, say so,
+print the `gh workflow run` command that starts one (or start it, if the caller asks), and stop
+waiting rather than poll to the deadline.
 
 **#255 `student_path.sh --at COMMIT`: run a notebook as it was**
 
