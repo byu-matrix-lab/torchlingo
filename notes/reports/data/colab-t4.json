@@ -4,7 +4,7 @@
   "config": {
     "probe": "scripts/colab_t4_probe.py",
     "source": "branch t4-guidance-review, commit 70ccecc (PR #446)",
-    "measured_by": "the repository session, driving Colab in Eric's browser, 2026-12-04",
+    "measured_by": "the repository session, driving Colab in Eric's browser, 2026-12-04; the notebook, with its output, is torchlingo-t4-probe-2026-12-04.ipynb in Eric's Drive",
     "model": "A8's Transformer: d_model 512, 8 heads, 6 + 6 layers, feed-forward 2048, embedding_init \"scaled\"",
     "batch_size": 64,
     "timing": "train_model, gradient clip 1.0, three warm-up batches, then 20 batches timed; every sentence in the batch at the stated length",

@@ -7,7 +7,7 @@ Peak GPU memory and time per batch on the T4 that Colab has offered students sin
 ## Where it was measured
 
 - **Tesla T4**, compute capability 7.5, 14.6 GiB (14.5 free), PyTorch 2.14.1+cu130.
-- Probe: `scripts/colab_t4_probe.py`, branch t4-guidance-review, commit 70ccecc (PR #446). Measured by the repository session, driving Colab in Eric's browser, 2026-12-04.
+- Probe: `scripts/colab_t4_probe.py`, branch t4-guidance-review, commit 70ccecc (PR #446). Measured by the repository session, driving Colab in Eric's browser, 2026-12-04; the notebook, with its output, is torchlingo-t4-probe-2026-12-04.ipynb in Eric's Drive.
 - Model: A8's Transformer: d_model 512, 8 heads, 6 + 6 layers, feed-forward 2048, embedding_init "scaled". Batch 64; train_model, gradient clip 1.0, three warm-up batches, then 20 batches timed; every sentence in the batch at the stated length.
 - NLLB: facebook/nllb-200-distilled-600M, float32, Adafactor as fine_tune sets it, batch 16, two steps at each length, source and target the same length.
 
