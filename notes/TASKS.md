@@ -40,6 +40,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #399 | **P2** | Comparison study: write the paper | **lib** | Open — one section per research question, review build, 8 pages, anonymized. Aim Dec 18 |
 | #400 | **P2** | Comparison study, RQ1: Joey NMT's README Colab path | **lib** | Open — its notebook's `datasets` and `trust_remote_code` step. The documented tutorial on Python 3.10 to 3.14 and the release-day control are done |
 | #401 | **P2** | Comparison study, RQ2: which concepts the course notebooks write out | **lib** | Open — 23 concepts are measured in each tool's source; not yet which of them CS 479's notebooks implement inline, such as A8's length cap and tutorial 8's beam search |
+| #417 | **P2** | `merge_check.sh`: run the notebooks' install checks in parallel | **hyg** | Open — Eric, Dec 4: landing takes too long. One at a time, about 35 s each, ten of them were most of PR #446's six-minute merge check (see below) |
 | #413 | **P3** | Put the small end's second seed into `reports/a8-benchmark.md` | **L8c** | Open — **runs done Dec 4** (array 16063069) and answered to Cowork: at 25,000 pairs the 56M model is below the 11.7M one in both seeds (−0.65, −1.14), at 50,000 the gap flips sign (−0.61, +0.55). The report still quotes seed 1 alone and calls both "no better". Add the four records (`torchlingo-private/data/curve-results/.../work-*-scaled-s2/`) through `collect_benchmark.py` and the renderer, with a seed column, and restate the crossover paragraph |
 | #291 | **P3** | NLLB plumbing through the accessory | **lib** | Open — A12's cell 21 reloads NLLB and decodes greedily by hand where `load_nllb` does it |
 | #293 | **P3** | Should tutorials 1 to 8 have stopping cells? | **hyg** | Open — none has a prediction, decision or TODO. Eric decides; candidates from the review: tutorial 1's ids, tutorial 2's ship decision, tutorial 3's rebuild prediction, tutorial 4's alignment accuracy, tutorial 6's which check catches the broken corpus |
@@ -100,6 +101,24 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #336 | **P4** | Cut the public API nothing on a student's path reaches | **lib** | Open — review R12: five dead names, the multilingual pipeline, the config-file pipelines, MeCab and Jieba out of "Most Used", and `evaluate_model` made the one scoring call or cut. Two or three PRs by group. Cost M. **Students now: changes behavior, outside the notebooks.** No notebook uses any of these names (checked Nov 14), but a Final Project calling `split_data`, `evaluate_model`, the multilingual helpers, `MeCabVocab` or `JiebaVocab` would get an `ImportError`. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 
 ## Task details
+
+### #417 Run the notebooks' install checks in parallel
+
+`scripts/merge_check.sh` runs `student_path.sh --colab --install-only` on each notebook a PR
+changes, and on up to six that import changed library code, in a `for` loop, one after another.
+Each builds its own environment in its own `STUDENT_DIR` from the same export of the merged
+commit, so nothing they share stops them running side by side. On Dec 4 PR #446 checked ten,
+about six minutes in all, and every `land_pr.sh` waits for it.
+
+Run them as background jobs, capped at a few at once (uv's cache is shared, and the network is
+the limit), each writing its own log as now, then report in the notebooks' order and fail if any
+failed. Keep the per-tree skip (`already_passed`, `record_tree_pass`), recording each pass when
+its job ends. **Done when** a merge check of ten install checks finishes in about the time of
+two or three, and a failure still names its notebook and log.
+
+Not in scope, and Eric's call if it is wanted: letting `promote_course.sh` skip waiting on
+`main`'s full CI for a PR that changes only notebook markdown. That relaxes the gate that keeps
+`course` from moving to a red commit; it waited about five minutes a promotion on Dec 4.
 
 ### #396 Comparison study, RQ3: the decision, and what the results say
 
