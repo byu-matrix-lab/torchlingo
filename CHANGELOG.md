@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`train_model(..., use_amp=True)` uses float16 on a T4, not bfloat16.** It chose bfloat16
+  whenever `torch.cuda.is_bf16_supported()` said yes, which it does on a T4 (compute
+  capability 7.5), where bfloat16 arithmetic is emulated and gains nothing. It now uses
+  bfloat16 only from compute capability 8.0 (A100, L4 and later) and float16 with gradient
+  scaling below, so mixed precision speeds a T4 up through its tensor cores.
+  `torchlingo_harness.nllb.fine_tune`, which has no loss scaling, runs float32 on a T4.
+- **A run checkpointed without float16 resumes with it.** A 32-bit run saves its disabled loss
+  scaler's state, which is empty; resuming it with `use_amp=True` on a T4, where the scaler is
+  on, raised `RuntimeError` in `GradScaler.load_state_dict`. `TrainingCheckpointer.load` now
+  skips an empty scaler state, and the scaler starts fresh.
+
 ### Changed
 - **Tutorials 3, 6 and 8 train with `embedding_init="scaled"`**, so every notebook that trains
   a Transformer now starts its embeddings the fixed way. Their committed outputs are

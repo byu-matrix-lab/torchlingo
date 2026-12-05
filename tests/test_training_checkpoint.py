@@ -177,6 +177,16 @@ class TestTrainingCheckpointer(unittest.TestCase):
         self._checkpointer().load(_model(), scaler=restored)
         self.assertEqual(restored.scale, 1024.0)
 
+    def test_a_run_without_float16_resumes_with_it(self):
+        """A 32-bit run resumed with use_amp=True on a T4: the saved scaler state is empty."""
+        saved_off = torch.amp.GradScaler("cpu", enabled=False)
+        self._checkpointer().save(_model(), scaler=saved_off)
+        resumed_on = torch.amp.GradScaler("cpu", enabled=True)
+        self._checkpointer().load(_model(), scaler=resumed_on)  # raised RuntimeError
+        self.assertEqual(
+            resumed_on.get_scale(), 65536.0
+        )  # a fresh scaler's starting scale
+
     def test_random_generators_round_trip(self):
         """After a load, every generator draws what it would have drawn at the save."""
         import numpy as np

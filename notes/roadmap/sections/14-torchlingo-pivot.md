@@ -10,7 +10,8 @@ A13's was rewritten on Oct 22.
 **A8's settings**, the course model: d_model 512, 8 heads, 6 + 6 layers, feed-forward 2048 (the
 2017 base configuration, 56.4M parameters at an 8K vocabulary); a 100-token cap applied before
 the split; about 35 epochs, and keep going while validation loss falls; checkpoints to Drive; an
-A100, L4 or G4 runtime, not a T4. The measurements behind each follow.
+A100, L4 or G4 runtime where Colab offers one, and a T4 otherwise (Eric, Dec 4: the model fits
+one at A8's cap; it is slower, and `use_amp=True` helps most). The measurements behind each follow.
 
 **What a 100K-pair run produces, measured.** At the first A8 configuration (German bitext,
 100K/2K/2K, d_model 256, 8 heads, 3+3 layers, 11.7M parameters): 36 epochs gives 11.46 BLEU in
