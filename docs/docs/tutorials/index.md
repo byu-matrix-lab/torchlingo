@@ -273,7 +273,7 @@ You'll learn:
 
 ### Tutorial 9: How Much Fine-Tuning Is Enough, and What Does It Cost?
 
-**Time**: ~30 minutes, plus about 15 minutes of training on a GPU with more memory than a T4
+**Time**: ~30 minutes, plus about 15 minutes of training on an A100, L4 or G4 GPU, and longer on a T4
 
 Read after A14. You'll learn:
 
