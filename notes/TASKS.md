@@ -202,7 +202,7 @@ now tell students to keep going on one, with `use_amp=True` (Eric). A T4 has no 
 bfloat16, and `torch.cuda.is_bf16_supported()` said yes there anyway, so until Dec 4 `use_amp`
 ran emulated bfloat16 on a T4 and gained nothing; it now runs float16 with the loss scaler, which
 checkpoints have saved since 0.2.4. **Measured on a Colab T4 the same day**
-(`scripts/colab_t4_probe.py`, batch 64, worst-case lengths): A8's model 955 → 333 ms a batch and
+(`notes/reports/colab-t4.md`, batch 64, worst-case lengths): A8's model 955 → 333 ms a batch and
 9.75 → 7.86 GiB; A9's 1,223 → 401 ms and 8.46 → 5.76 GiB. About 3x, so A9's and A8's advice
 stands. Not yet measured: the A100 (bfloat16) gain, and a full A8 run in float16 to convergence
 (no NaN), which the 20-batch probe does not show.

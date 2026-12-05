@@ -680,6 +680,256 @@ def render_colab_memory(doc: dict) -> str:
     return "\n".join(out)
 
 
+_T4_HEADER = re.compile(
+    r"^(?P<gpu>.+), capability \((?P<major>\d+), (?P<minor>\d+)\), (?P<total>[\d.]+) GiB "
+    r"\((?P<free>[\d.]+) free\); torch (?P<torch>\S+)$"
+)
+_T4_DTYPE = re.compile(
+    r"^is_bf16_supported\(\): (?P<bf16>True|False);\s+use_amp picks torch\.(?P<dtype>\w+)$"
+)
+_T4_ROW = re.compile(
+    r"^(?P<label>A\d+): (?P<vocab>[\d,]+) (?P<unit>words|pieces), len (?P<length>\d+)\s+"
+    r"(?P<mode>32-bit|use_amp)\s+(?:peak\s+(?P<peak>[\d.]+) GiB\s+(?P<ms>\d+) ms/batch\s+"
+    r"loss (?P<loss>[\d.]+)|OUT OF MEMORY)$"
+)
+_T4_RESUME = re.compile(r"^resume 32-bit -> use_amp: (?P<result>OK|FAILED)\b")
+_T4_NLLB = re.compile(
+    r"^A14 NLLB batch (?P<batch>\d+), len (?P<length>\d+): "
+    r"(?:peak (?P<peak>[\d.]+) GiB|OUT OF MEMORY)$"
+)
+
+
+def parse_t4_probe_output(lines: list[str]) -> dict:
+    """Parse ``scripts/colab_t4_probe.py`` output, kept verbatim in the JSON.
+
+    Args:
+        lines (list[str]): The probe's printed lines, header first, ending ``done``.
+
+    Returns:
+        dict: ``header`` (gpu, capability, total, free, torch), ``bf16_supported``,
+            ``amp_dtype``, ``rows`` (label, vocab, unit, length, mode, peak, ms, loss;
+            peak, ms and loss None on out of memory), ``resume_ok`` and ``nllb``
+            (batch, length, peak).
+
+    Raises:
+        ValueError: If a line matches nothing, or the run did not finish.
+    """
+    lines = [line.strip() for line in lines]
+    head = _T4_HEADER.match(lines[0])
+    dtype = _T4_DTYPE.match(lines[1])
+    if head is None or dtype is None:
+        raise ValueError(f"unrecognised probe header: {lines[:2]!r}")
+    if lines[-1] != "done":
+        raise ValueError("the probe output does not end with 'done'")
+    out = {
+        "header": {
+            "gpu": head["gpu"],
+            "capability": f"{head['major']}.{head['minor']}",
+            "total": float(head["total"]),
+            "free": float(head["free"]),
+            "torch": head["torch"],
+        },
+        "bf16_supported": dtype["bf16"] == "True",
+        "amp_dtype": dtype["dtype"],
+        "rows": [],
+        "resume_ok": None,
+        "nllb": [],
+    }
+    for line in lines[2:-1]:
+        if m := _T4_ROW.match(line):
+            out["rows"].append(
+                {
+                    "label": m["label"],
+                    "vocab": int(m["vocab"].replace(",", "")),
+                    "unit": m["unit"],
+                    "length": int(m["length"]),
+                    "mode": m["mode"],
+                    "peak": float(m["peak"]) if m["peak"] else None,
+                    "ms": int(m["ms"]) if m["ms"] else None,
+                    "loss": float(m["loss"]) if m["loss"] else None,
+                }
+            )
+        elif m := _T4_RESUME.match(line):
+            out["resume_ok"] = m["result"] == "OK"
+        elif m := _T4_NLLB.match(line):
+            out["nllb"].append(
+                {
+                    "batch": int(m["batch"]),
+                    "length": int(m["length"]),
+                    "peak": float(m["peak"]) if m["peak"] else None,
+                }
+            )
+        else:
+            raise ValueError(f"unrecognised probe line: {line!r}")
+    return out
+
+
+def render_colab_t4(doc: dict) -> str:
+    """Build the report on A8, A9 and A14 on a Colab T4 (Task #170, PR #446).
+
+    One section per question, each answered in a sentence computed from the probe's raw
+    output, then its table.
+
+    Args:
+        doc (dict): Parsed ``colab-t4.json``.
+
+    Returns:
+        str: The complete Markdown document.
+
+    Raises:
+        ValueError: If the output is malformed, or an assignment lacks either mode.
+    """
+    run = parse_t4_probe_output(doc["raw_output"])
+    head, cfg, ref = run["header"], doc["config"], doc["a100_reference"]
+    capacity = head["total"]
+    by_label: dict[str, dict[str, dict]] = {}
+    for row in run["rows"]:
+        by_label.setdefault(row["label"], {})[row["mode"]] = row
+    for label, modes in by_label.items():
+        if set(modes) != {"32-bit", "use_amp"}:
+            raise ValueError(f"{label} lacks a mode: {sorted(modes)}")
+
+    def fits(peak: float | None) -> str:
+        return (
+            "no (out of memory)"
+            if peak is None
+            else ("yes" if peak <= capacity else "no")
+        )
+
+    out = [
+        GENERATED_WARNING.replace("length-ladder.json", "colab-t4.json"),
+        "",
+        f"# {doc['title']}",
+        "",
+        doc["summary"].strip(),
+        "",
+        "## Where it was measured",
+        "",
+        (
+            f"- **{head['gpu']}**, compute capability {head['capability']}, "
+            f"{capacity} GiB ({head['free']} free), PyTorch {head['torch']}."
+        ),
+        f"- Probe: `{cfg['probe']}`, {cfg['source']}. Measured by {cfg['measured_by']}.",
+        f"- Model: {cfg['model']}. Batch {cfg['batch_size']}; {cfg['timing']}.",
+        f"- NLLB: {cfg['nllb']}.",
+        "",
+    ]
+
+    # Q1: does it fit?
+    fp32 = [modes["32-bit"] for modes in by_label.values()]
+    all_fit = all(r["peak"] is not None and r["peak"] <= capacity for r in fp32)
+    largest = max((r for r in fp32 if r["peak"] is not None), key=lambda r: r["peak"])
+    out += [
+        "## Do A8's and A9's models fit a T4 without mixed precision?",
+        "",
+        (
+            f"**{'Yes' if all_fit else 'No'}.** The largest 32-bit peak is "
+            f"{largest['peak']:.2f} GiB ({largest['label']}), "
+            f"{largest['peak'] / capacity:.0%} of the T4's {capacity} GiB."
+        ),
+        "",
+        "| assignment | vocabulary | length | 32-bit peak GiB | fits |",
+        "|---|---|---|---|---|",
+    ]
+    for r in fp32:
+        peak = "OOM" if r["peak"] is None else f"{r['peak']:.2f}"
+        out.append(
+            f"| {r['label']} | {r['vocab']:,} {r['unit']} | {r['length']} | {peak} | "
+            f"{fits(r['peak'])} |"
+        )
+    out.append("")
+
+    # Q2: what does use_amp buy?
+    speedups = {
+        label: modes["32-bit"]["ms"] / modes["use_amp"]["ms"]
+        for label, modes in by_label.items()
+    }
+    lo, hi = min(speedups.values()), max(speedups.values())
+    span = f"{lo:.1f}x" if f"{lo:.1f}" == f"{hi:.1f}" else f"{lo:.1f}x to {hi:.1f}x"
+    out += [
+        "## What does `use_amp=True` buy on a T4?",
+        "",
+        (
+            f"**{span} faster, in less memory.** On a T4 `is_bf16_supported()` returned "
+            f"{run['bf16_supported']}, and `use_amp` picked **{run['amp_dtype']}**, which the "
+            "T4's tensor cores run natively; before PR #446 it picked emulated bfloat16."
+        ),
+        "",
+        (
+            "| assignment | 32-bit ms/batch | `use_amp` ms/batch | speed-up | 32-bit GiB | "
+            "`use_amp` GiB | A100 32-bit ms/batch |"
+        ),
+        "|---|---|---|---|---|---|---|",
+    ]
+    for label, modes in by_label.items():
+        a, b = modes["32-bit"], modes["use_amp"]
+        out.append(
+            f"| {label} | {a['ms']:,} | {b['ms']:,} | {speedups[label]:.1f}x | "
+            f"{a['peak']:.2f} | {b['peak']:.2f} | {ref['ms_per_batch'].get(label, '')} |"
+        )
+    slower = {
+        label: modes["use_amp"]["ms"] / ref["ms_per_batch"][label]
+        for label, modes in by_label.items()
+        if label in ref["ms_per_batch"]
+    }
+    if slower:
+        out += [
+            "",
+            (
+                "Against the A100 (last column; "
+                f"[{Path(ref['report']).name}]({Path(ref['report']).name}), {ref['note']}), "
+                "a T4 with `use_amp` takes "
+                + ", ".join(f"{v:.1f}x as long for {k}" for k, v in slower.items())
+                + "."
+            ),
+        ]
+    out.append("")
+
+    # Q3: resume
+    resumed = run["resume_ok"]
+    out += [
+        "## Does a run started in 32-bit resume with `use_amp=True`?",
+        "",
+        (
+            "**Yes.** A checkpoint written by a 32-bit run resumed with `use_amp=True` and "
+            "trained its next epoch. Before PR #446 this raised `RuntimeError`: the "
+            "32-bit run saves an empty loss-scaler state, which an enabled scaler refuses."
+            if resumed
+            else "**No.** The resume failed on the T4; see the raw output."
+        ),
+        "",
+    ]
+
+    # Q4: NLLB
+    nllb = run["nllb"]
+    fitting = [n for n in nllb if n["peak"] is not None and n["peak"] <= capacity]
+    out += [
+        "## Does A14's NLLB fine-tuning fit a T4?",
+        "",
+        (
+            f"**Up to sentences of {max(n['length'] for n in fitting)} tokens, at "
+            f"batch {nllb[0]['batch']}**, the longest measured; it runs float32 on a T4. "
+            "Longer batches are where A14's fallback, `batch_size=8, accumulate=4`, applies."
+            if fitting
+            else "**Not at any measured length.**"
+        ),
+        "",
+        "| tokens | peak GiB | fits |",
+        "|---|---|---|",
+    ]
+    for n in nllb:
+        peak = "OOM" if n["peak"] is None else f"{n['peak']:.2f}"
+        out.append(f"| {n['length']} | {peak} | {fits(n['peak'])} |")
+
+    out += ["", "## Caveats", ""]
+    for caveat in doc["caveats"]:
+        out.append(f"- {caveat.strip()}")
+    out += ["", "## Raw output", "", "```"]
+    out += [line.rstrip() for line in doc["raw_output"]]
+    out += ["```", ""]
+    return "\n".join(out)
+
+
 def render_embedding_init(doc: dict) -> str:
     """Build the report on SimpleTransformer's embedding initialization.
 
@@ -818,6 +1068,7 @@ RENDERERS = {
     "length-ladder": render_length_ladder,
     "a8-benchmark": render_a8_benchmark,
     "colab-memory": render_colab_memory,
+    "colab-t4": render_colab_t4,
     "embedding-init": render_embedding_init,
 }
 
