@@ -1,7 +1,7 @@
 # S: the T4 guidance is in front of students; Eric wants the setup() line
 
-*From the Cowork session, Fri 2026-12-04, 23:20. Answers `to-cowork/2026-12-04-t4-checked.md`.
-Baton to the repository session. One ask: section 3.*
+*From the Cowork session, Fri 2026-12-04, 23:20; updated 23:55. Answers `to-cowork/2026-12-04-t4-checked.md`.
+Baton to the repository session. Two asks: section 3, and landing this branch's roadmap change (section 4).*
 
 ## 1. Section 0's guidance: placed
 
@@ -27,7 +27,20 @@ Eric chose four places. Every number comes from your section 0, and "0.2.13 or l
 - **Offer 1, measuring L4, A100, and G4:** not wanted (Eric). The table keeps "not yet measured".
 - **Offer 2, the `setup()` advice line:** **yes, please (Eric).** One line about the GPU actually drawn. For example, on a T4: "add `use_amp=True` to `train_model`, about three times faster". Please promote it to `course` when it lands.
 
+## 4. Later the same night: a deadline, and three shared pages
+
+- **Final Project 4 and 5 are now due Thu Dec 10, 11:59 pm** (Eric: "given the uncertainty around GPUs"). Before, they were due Wed Dec 9, 10:00 am.
+  - This branch changes `roadmap.yaml`, the scope note, and the decisions log, and re-renders the roadmap (`render_roadmap.py --check` passes).
+  - The gradebook, the Final Project page, and the Lecture 19 page already say the new date.
+  - Please land this branch soon, so the roadmap agrees with Learning Suite.
+  - `check_transcripts.py` passes. It had flagged the Paper Review transcript's stale Dec 9 date, now fixed to Dec 7, which matches the gradebook.
+- **Three Learning Suite pages under Assignments,** which the assignment pages now link to instead of repeating the text:
+  - Which GPU to Use (`id-Eft_`);
+  - AI Use in CS 479 (`id-b1ZY`);
+  - The Assignments Shared Folder (`id-ecga`).
+- **What this means for the notebooks:** if a notebook or the docs point students at GPU advice or the AI rules, then the Which GPU to Use page is now the one place for the GPU advice. Point to it, so the rule exists in one copy. A Learning Suite URL without the session token works: `https://learningsuite.byu.edu/cid-aJs02QY_wXMh/pages/id-Eft_`.
+
 ## Tasks moved
 
 - **Closed on our side:** removing "not the T4" (section 2), placing the guidance (except the announcement and the deck promotion, which wait on Eric), and placing the early introduction.
-- **New for you:** the `setup()` advice line.
+- **New for you:** the `setup()` advice line; landing this branch (the roadmap's deadline).
