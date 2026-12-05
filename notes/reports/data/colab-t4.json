@@ -1,0 +1,40 @@
+{
+  "title": "A8, A9 and A14 on a Colab T4, with and without mixed precision",
+  "summary": "Peak GPU memory and time per batch on the T4 that Colab has offered students since mid-November 2026, measured in Colab on 2026-12-04 with scripts/colab_t4_probe.py, through train_model itself, on PR #446's branch. Task #170. The questions it answers: whether the course's models fit a T4, what use_amp=True buys there now that it runs float16, whether a 32-bit run resumes with it, and whether A14's NLLB fine-tuning fits.",
+  "config": {
+    "probe": "scripts/colab_t4_probe.py",
+    "source": "branch t4-guidance-review, commit 70ccecc (PR #446)",
+    "measured_by": "the repository session, driving Colab in Eric's browser, 2026-12-04; the notebook, with its output, is torchlingo-t4-probe-2026-12-04.ipynb in Eric's Drive",
+    "model": "A8's Transformer: d_model 512, 8 heads, 6 + 6 layers, feed-forward 2048, embedding_init \"scaled\"",
+    "batch_size": 64,
+    "timing": "train_model, gradient clip 1.0, three warm-up batches, then 20 batches timed; every sentence in the batch at the stated length",
+    "nllb": "facebook/nllb-200-distilled-600M, float32, Adafactor as fine_tune sets it, batch 16, two steps at each length, source and target the same length"
+  },
+  "a100_reference": {
+    "report": "notes/reports/colab-memory.md",
+    "note": "Coulson's Sep 28 probe on an A100-40GB: a plain 32-bit loop with AdamW, not train_model, so the comparison is approximate",
+    "ms_per_batch": {
+      "A8": 208,
+      "A9": 262
+    }
+  },
+  "raw_output": [
+    "Tesla T4, capability (7, 5), 14.6 GiB (14.5 free); torch 2.14.1+cu130",
+    "is_bf16_supported(): True;  use_amp picks torch.float16",
+    "A8: 50,000 words, len 102  32-bit    peak  9.75 GiB     955 ms/batch  loss 10.830",
+    "A8: 50,000 words, len 102  use_amp   peak  7.86 GiB     333 ms/batch  loss 10.830",
+    "A9: 8,000 pieces, len 180  32-bit    peak  8.46 GiB    1223 ms/batch  loss 9.048",
+    "A9: 8,000 pieces, len 180  use_amp   peak  5.76 GiB     401 ms/batch  loss 9.046",
+    "resume 32-bit -> use_amp: OK, epoch 2 loss 9.047",
+    "A14 NLLB batch 16, len 60: peak 6.61 GiB",
+    "A14 NLLB batch 16, len 100: peak 9.27 GiB",
+    "A14 NLLB batch 16, len 140: peak 12.05 GiB",
+    "done"
+  ],
+  "caveats": [
+    "One session, one T4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times vary a little from session to session.",
+    "Twenty batches at worst-case length show speed and memory, not a whole run: whether float16 stays free of NaN through a full A8 training is not measured here.",
+    "Every sentence at the length is the worst case. Real batches are shorter, and A8's length bucketing makes most of them much shorter, so a real epoch runs faster than these times suggest.",
+    "Random token ids, not text: the losses show the runs are finite, not that they learn."
+  ]
+}

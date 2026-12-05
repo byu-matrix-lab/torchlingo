@@ -407,7 +407,10 @@ class TrainingCheckpointer:
             optimizer.load_state_dict(payload["optimizer"])
         if scheduler is not None and payload.get("scheduler") is not None:
             scheduler.load_state_dict(payload["scheduler"])
-        if scaler is not None and payload.get("scaler") is not None:
+        # A run without float16 saves a disabled scaler's state, which is empty. Resuming it
+        # with use_amp=True on a T4 (float16, so the scaler is on) must not try to load that:
+        # GradScaler refuses an empty state. The scaler starts fresh and finds its scale.
+        if scaler is not None and payload.get("scaler"):
             scaler.load_state_dict(payload["scaler"])
         if restore_rng and payload.get("rng") is not None:
             _restore_rng(payload["rng"])

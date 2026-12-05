@@ -11,7 +11,7 @@ from torchlingo.config import Config, get_default_config
 from torchlingo.data_processing.vocab import SentencePieceVocab, SimpleVocab
 from torchlingo.inference import beam_search_decode, greedy_decode, translate_batch
 from torchlingo.models import SimpleSeq2SeqLSTM
-from torchlingo.training import TrainResult, train_model
+from torchlingo.training import TrainResult, _amp_dtype, train_model
 
 
 class DummyTransformer(torch.nn.Module):
@@ -528,6 +528,29 @@ class TrainModelTests(unittest.TestCase):
         )
         self.assertEqual(len(result.train_losses), 1)
         self.assertTrue(math.isfinite(result.train_losses[0]))
+
+
+class AmpDtypeTests(unittest.TestCase):
+    """Which 16-bit type use_amp=True picks, by GPU."""
+
+    def _dtype_on_capability(self, capability):
+        with mock.patch("torch.cuda.get_device_capability", return_value=capability):
+            return _amp_dtype(torch.device("cuda"))
+
+    def test_t4_gets_float16(self):
+        # A T4 is compute capability 7.5: bfloat16 there is emulated and gains nothing,
+        # although torch.cuda.is_bf16_supported() says True.
+        self.assertEqual(self._dtype_on_capability((7, 5)), torch.float16)
+
+    def test_a100_l4_and_later_get_bfloat16(self):
+        for capability in [(8, 0), (8, 9), (12, 0)]:  # A100, L4, Blackwell (G4)
+            with self.subTest(capability=capability):
+                self.assertEqual(self._dtype_on_capability(capability), torch.bfloat16)
+
+    def test_cpu_and_apple_gpu_get_bfloat16(self):
+        for device in ["cpu", "mps"]:
+            with self.subTest(device=device):
+                self.assertEqual(_amp_dtype(torch.device(device)), torch.bfloat16)
 
 
 class GreedyDecodeTests(unittest.TestCase):

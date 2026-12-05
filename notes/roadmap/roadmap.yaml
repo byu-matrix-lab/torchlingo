@@ -712,8 +712,9 @@ notebooks:
 tooling:
 - tool: Google Colab, paid plan
   first_needed: Lecture 3
-  used_for: every in-class activity and most assignments; the paid plan is required from 8a,
-    where A8 needs an A100, L4 or G4 (a T4 does not hold the course model at long lengths)
+  used_for: every in-class activity and most assignments; the paid plan is required from 8a.
+    A8's model fits a T4 at A8's 100-word cap (9.75 GiB peak, measured on an A100), so any GPU
+    works, a T4 more slowly; from mid-November 2026 Colab offered only T4s
 - tool: Python TMX libraries
   first_needed: Lecture 4
   used_for: extracting segment pairs

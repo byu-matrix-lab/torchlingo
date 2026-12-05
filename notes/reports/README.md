@@ -18,10 +18,12 @@ notes/reports/
     length-ladder.json      measured numbers, written by the experiment
     a8-benchmark.json       the A8 baseline and the learning curve
     colab-memory.json       Colab GPU memory for A8's two models; the probe's raw output
+    colab-t4.json           A8, A9 and A14 on a Colab T4, 32-bit against use_amp; raw output
     embedding-init.json     the two embedding initializations, 8 runs on BYU's A100s
   length-ladder.md          GENERATED -- do not edit
   a8-benchmark.md           GENERATED -- do not edit
   colab-memory.md           GENERATED -- do not edit
+  colab-t4.md               GENERATED -- do not edit
   embedding-init.md         GENERATED -- do not edit
   training-budget.md        legacy finding, prose, NOT generated
 ```

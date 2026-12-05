@@ -342,8 +342,8 @@ def fine_tune(
     The loop Tutorial 9 writes out, for notebooks whose lesson is elsewhere: Adafactor, whose
     small state keeps a checkpoint near the size of the weights (Adam's made each one about
     7 GB for NLLB's 600M parameters); gradient accumulation; bfloat16 arithmetic where the GPU
-    has it; and a :class:`~torchlingo.training_checkpoint.TrainingCheckpointer`, so a dropped
-    session resumes, and a finished run is not repeated. The data order is seeded per pass
+    computes in it natively (not a T4, which runs float32); and a
+    :class:`~torchlingo.training_checkpoint.TrainingCheckpointer`, so a dropped session resumes, and a finished run is not repeated. The data order is seeded per pass
     over the training set, so a resumed run sees the batches an uninterrupted one would.
 
     Args:
@@ -387,7 +387,10 @@ def fine_tune(
         start = (k % per_pass) * batch_size
         return coded_batch(tokenizer, orders[n][start : start + batch_size], device)
 
-    bf16 = device.type == "cuda" and torch.cuda.is_bf16_supported()
+    # Native bfloat16 only: compute capability 8.0 on (A100, L4 and later). A T4 (7.5) can
+    # store it, and torch.cuda.is_bf16_supported() says yes, but emulates the arithmetic, so
+    # it runs float32 there. Not float16: this loop has no loss scaling.
+    bf16 = device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 8
 
     def amp():
         if bf16:

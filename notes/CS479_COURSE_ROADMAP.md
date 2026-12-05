@@ -556,7 +556,7 @@ outlive one term's calendar.
 
 | Tool | First needed | Used for |
 |---|---|---|
-| Google Colab, paid plan | Lecture 3 | every in-class activity and most assignments; the paid plan is required from 8a, where A8 needs an A100, L4 or G4 (a T4 does not hold the course model at long lengths) |
+| Google Colab, paid plan | Lecture 3 | every in-class activity and most assignments; the paid plan is required from 8a. A8's model fits a T4 at A8's 100-word cap (9.75 GiB peak, measured on an A100), so any GPU works, a T4 more slowly; from mid-November 2026 Colab offered only T4s |
 | Python TMX libraries | Lecture 4 | extracting segment pairs |
 | TMX editors (Olifant, Heartsome) | Lecture 4 | inspection only, never in the pipeline |
 | grader.exe | Lecture 4 | checking cleaned output. Students get binaries; the source is one `grader.py` in byu-matrix-lab/data-cleaning-pipeline-grader, private and unlicensed; see Open questions |
@@ -582,7 +582,8 @@ A13's was rewritten on Oct 22.
 **A8's settings**, the course model: d_model 512, 8 heads, 6 + 6 layers, feed-forward 2048 (the
 2017 base configuration, 56.4M parameters at an 8K vocabulary); a 100-token cap applied before
 the split; about 35 epochs, and keep going while validation loss falls; checkpoints to Drive; an
-A100, L4 or G4 runtime, not a T4. The measurements behind each follow.
+A100, L4 or G4 runtime where Colab offers one, and a T4 otherwise (Eric, Dec 4: the model fits
+one at A8's cap; it is slower, and `use_amp=True` helps most). The measurements behind each follow.
 
 **What a 100K-pair run produces, measured.** At the first A8 configuration (German bitext,
 100K/2K/2K, d_model 256, 8 heads, 3+3 layers, 11.7M parameters): 36 epochs gives 11.46 BLEU in

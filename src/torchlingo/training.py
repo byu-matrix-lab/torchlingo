@@ -82,6 +82,23 @@ def _resolve_device(device: torch.device | str | None) -> torch.device:
     return torch.device(device)
 
 
+def _amp_dtype(device: torch.device) -> torch.dtype:
+    """Return the 16-bit type mixed precision should use on ``device``.
+
+    bfloat16 has float32's exponent range, so activations and attention scores
+    cannot overflow to inf as they can in float16, and it needs no loss scaling.
+    But an NVIDIA GPU computes in bfloat16 natively only from compute capability
+    8.0 (A100, L4 and later). A T4 is 7.5: PyTorch will still *store* bfloat16
+    there, and ``torch.cuda.is_bf16_supported()`` says yes, but the arithmetic is
+    emulated and gains nothing. So a T4 gets float16, which its tensor cores run
+    fast, with gradient scaling (see ``train_model``).
+    """
+    if device.type != "cuda":
+        return torch.bfloat16  # CPU and Apple GPU autocast support bfloat16
+    major, _ = torch.cuda.get_device_capability(device)
+    return torch.bfloat16 if major >= 8 else torch.float16
+
+
 def get_transformer_scheduler(
     optimizer: torch.optim.Optimizer,
     d_model: int = 512,
@@ -231,8 +248,9 @@ def train_model(
         config: TorchLingo Config providing pad_idx, label_smoothing, etc.
         save_dir: If provided, best model (lowest val loss) is saved here.
         use_amp: Enable automatic mixed precision for speed on GPUs. Uses
-            bfloat16 where supported (more numerically stable for transformers),
-            otherwise float16 with gradient scaling.
+            bfloat16 where the GPU computes in it natively (A100, L4 and later;
+            more numerically stable for transformers), otherwise float16 with
+            gradient scaling, as on a T4.
         log_every: If >0, prints/logs the mean batch loss over the last
             log_every steps (a smooth, epoch-continuous "train/loss" curve).
         accumulation_steps: Number of micro-batches to accumulate gradients over
@@ -352,12 +370,8 @@ def train_model(
     # to inf the way they can in float16 (a common cause of transformer training
     # suddenly diverging to NaN). float16 needs loss scaling (GradScaler);
     # bfloat16 does not, so the scaler is only enabled for the float16 path.
-    if not use_amp:
-        amp_dtype = torch.float16  # unused; autocast is disabled
-    elif device.type == "cuda":
-        amp_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    else:
-        amp_dtype = torch.bfloat16  # CPU autocast supports bfloat16
+    # _amp_dtype says which GPUs get which.
+    amp_dtype = _amp_dtype(device) if use_amp else torch.float16  # unused when off
     use_scaler = use_amp and amp_dtype == torch.float16
 
     scaler = torch.amp.GradScaler(device=device, enabled=use_scaler)

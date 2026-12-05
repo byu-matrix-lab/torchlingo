@@ -34,13 +34,13 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
+| #416 | **P1** | Release 0.2.13 to PyPI: `use_amp` on a T4, and resuming into it | **14+** | **In review**, PR #446 (Eric, Dec 4: "we need to get these upgrades into pypi"). The version and changelog ride in that PR; after it merges, tag the merge commit `v0.2.13` |
 | #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. **Runs done Dec 4**: all six scenarios in Joey NMT and in TorchLingo both as shipped and `"scaled"` (`results/raw/rq3_failures.json`; the Joey venv is now `experiments/setup_joey.sh`). Healthy control: 4.09 as shipped, 56.54 scaled, 84.84 Joey; PR #429's 77.3 for scaled came from a lost run and does not reproduce. **Left: Eric decides which TorchLingo the paper reports, next session** (results, options and a recommendation in the details below), then the section is written (Task #399). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
 | #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | **Course language running since Dec 4** (arrays 16064108 rows 0, 2 and 4, and 16064589 rows 1, 3 and 5; `torchlingo-private/hpc/manifests/rq4.txt`): English–German 100,000 pairs, both tools, three seeds, matched as `experiments/rq4_joey.py` documents (noam, the one schedule both share; scaled embeddings; untied). Left: collect; add IWSLT14 de-en rows (data from HF `may-ohta/iwslt14`, staged to the cluster); COMET on the saved `test.hyp` files; install time and GPU-hours for the time comparison |
 | #398 | **P2** | Comparison study: wire the results into the paper | **lib** | Open — `tools/compute.py` from `results/raw/` to `results/results.json`, macros and tables through reportkit's `gen`, a claim registered for every comparative, and the `PYTHONHASHSEED` determinism test |
 | #399 | **P2** | Comparison study: write the paper | **lib** | Open — one section per research question, review build, 8 pages, anonymized. Aim Dec 18 |
 | #400 | **P2** | Comparison study, RQ1: Joey NMT's README Colab path | **lib** | Open — its notebook's `datasets` and `trust_remote_code` step. The documented tutorial on Python 3.10 to 3.14 and the release-day control are done |
 | #401 | **P2** | Comparison study, RQ2: which concepts the course notebooks write out | **lib** | Open — 23 concepts are measured in each tool's source; not yet which of them CS 479's notebooks implement inline, such as A8's length cap and tutorial 8's beam search |
-| #171 | **P2** | Tell students a seed does not make a GPU run reproducible | **L9** | **Waiting on Cowork** — `CLAUDE.md` carries it since Dec 4 (Conventions). Asked in the Dec 4 hand-off: should Lecture 9, the A9 handout or the Final Project page say it, since students compare GPU runs' BLEU? |
 | #413 | **P3** | Put the small end's second seed into `reports/a8-benchmark.md` | **L8c** | Open — **runs done Dec 4** (array 16063069) and answered to Cowork: at 25,000 pairs the 56M model is below the 11.7M one in both seeds (−0.65, −1.14), at 50,000 the gap flips sign (−0.61, +0.55). The report still quotes seed 1 alone and calls both "no better". Add the four records (`torchlingo-private/data/curve-results/.../work-*-scaled-s2/`) through `collect_benchmark.py` and the renderer, with a seed column, and restate the crossover paragraph |
 | #291 | **P3** | NLLB plumbing through the accessory | **lib** | Open — A12's cell 21 reloads NLLB and decodes greedily by hand where `load_nllb` does it |
 | #293 | **P3** | Should tutorials 1 to 8 have stopping cells? | **hyg** | Open — none has a prediction, decision or TODO. Eric decides; candidates from the review: tutorial 1's ids, tutorial 2's ship decision, tutorial 3's rebuild prediction, tutorial 4's alignment accuracy, tutorial 6's which check catches the broken corpus |
@@ -80,7 +80,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #292 | **P4** | Decisions and named ingredients in the lectures already run | **L5** | Open — stopping cells: Lecture 5 (predict *c*), A8 (predict the duplicate share, then print the most repeated), A9's Part B (the choice its markdown promises), A11 (will COMET confirm A9's BLEU verdict?); name gradient clipping, dropout and the learning rate in Lectures 7, 8a and 9; and Lecture 8c's student code is tensor plumbing, where a `which_head` exercise would be about translation |
 | #247 | **P4** | The A8 kickoff's cap and dedupe become the student's | **L8a** | Open — the roadmap's one notebook rated **high** |
 | #248 | **P4** | Does "about 35 epochs" hold for a student with 30K pairs? | **L8a** | Open — **measured Dec 4**: A8's recipe (words, 56M at this vocabulary 76.7M, scaled) on 30,000 pairs stopped itself at epoch 30 of 35, best epoch 23, BLEU 8.96 (`torchlingo-private/data/lecture05-claims/a8-recipe-30000/result.json`; at 10,000 pairs, best epoch 32). So 35 epochs are enough. Left: write it into `notes/reports/` and have the next A8 handout follow it |
-| #170 | **P4** | Mixed precision for A9's runs, if a Colab GPU shows it pays | **L9** | Open — **measure first**; A9 has run this term (see below) |
+| #170 | **P4** | Mixed precision for A9's runs, if a Colab GPU shows it pays | **L9** | Open — on a T4, measured Dec 4: about 3x faster, and the notebooks advise it there; left, an A100 and a full run in float16 (see below) |
 | #304 | **P4** | A12's question 3 answerable without opening `nearest-10.tsv` | **L12** | Open — Coulson, Oct 30: the file is hard to read. Its rows are aligned (checked Nov 3), but it is long format, ten rows per test sentence, pandas quotes any field with a quote, tab or line break, and `read_lines` keeps line-break characters such as U+2028 inside a sentence, which a viewer shows as new rows. Add a cell that prints the sentences the nearest examples changed, each with its reference, both translations and its ten examples. No change this term (Eric, Nov 3) |
 | #305 | **P4** | A12's question 7 judgeable by a student who does not speak the language | **L12** | Open — Coulson, Oct 30: a student cannot tell whether a pronoun or term was settled in a language they do not read. Give it what A13's question 6 has (Google Translate's English of each output), or mark which words of the reference each of `hyp_5`, `hyp_placebo` and `hyp_before` shares. The question's wording on the Learning Suite page is Cowork's. No change this term (Eric, Nov 3) |
 | #306 | **P4** | A13 runs for a student whose A9 left no `a9-settings.json` or `best-a9/` | **L13** | Open — Coulson, Oct 30: students may hold only `spm.*`, `test.src`, `test.tgt`, `test.tsv` and `test-a9.hyp`. The A9 notebook served from Oct 7 writes every file A13's `course_dir` needs, so this hits copies older than that or A9 done outside the notebook. Let the student type `no_spaces` and `max_decode_length` from their A9 write-up, as A13 already allows for the epoch count, and decide what A13 compares against with no `best-a9/` (greedy `test-a9.hyp` only, no beam row). Better still, A9's notebook says in its markdown that A13 and A14 read these files. Task #308 is the general fix; this is its first case. No change this term (Eric, Nov 3) |
@@ -195,24 +195,26 @@ usually trains faster and in less memory. The 8a kickoff trains its 56.4M model 
 0.2.3 does not save the mixed-precision loss scale in a checkpoint, so a resumed run would lose
 it. But `use_amp` chooses **bfloat16** on any GPU that supports it and then uses no loss scaler
 at all (checked in the released 0.2.3, not only on `main`). A100, L4 and G4 all support
-bfloat16, so on every GPU the kickoff allows there is no scale to lose. Only float16, on a GPU
-without bfloat16 such as the T4 the kickoff already rules out, needs the fix.
+bfloat16, so on every GPU the kickoff allows there is no scale to lose.
+
+**Dec 4: the T4 is in.** Colab has offered only T4s since mid-November, and A7, A8, A9 and A14
+now tell students to keep going on one, with `use_amp=True` (Eric). A T4 has no native
+bfloat16, and `torch.cuda.is_bf16_supported()` said yes there anyway, so until Dec 4 `use_amp`
+ran emulated bfloat16 on a T4 and gained nothing; it now runs float16 with the loss scaler, which
+checkpoints have saved since 0.2.4. **Measured on a Colab T4 the same day**
+(`notes/reports/colab-t4.md`, batch 64, worst-case lengths): A8's model 955 → 333 ms a batch and
+9.75 → 7.86 GiB; A9's 1,223 → 401 ms and 8.46 → 5.76 GiB. About 3x, so A9's and A8's advice
+stands. Not yet measured: the A100 (bfloat16) gain, and a full A8 run in float16 to convergence
+(no NaN), which the 20-batch probe does not show.
 
 **Relabelled from L8a to L9.** Changing the kickoff the night before Lecture 8a would reach every
 student through the badge untested on a GPU. And bfloat16 shifts the numbers slightly, so A8 and
 A9 should use the same setting, and A9 is where students retrain anyway.
 
-**Done when** someone has timed `use_amp=True` against 32-bit for the 56.4M model on a Colab A100
-(a few batches at worst-case length, as `scripts/colab_memory_probe.py` does for memory), and,
-if the gain is material, A9's settings say to use it for both of A9's runs, with the time estimates
-updated to match.
-
-### #171 Tell students a seed does not make a GPU run reproducible
-
-`CLAUDE.md`'s Conventions carry the rule for this side since Dec 4. Left: whether Lecture 9, the
-A9 handout or the Final Project page should say the same to students, since A9 and the Final
-Projects compare GPU runs' BLEU. Asked of Cowork in the Dec 4 hand-off. **Done when** answered,
-and the text placed if the answer is yes.
+**Done when** someone has timed `use_amp=True` against 32-bit for the 56.4M model on a Colab
+A100 (the T4 is done) (a few batches at worst-case length, as `scripts/colab_memory_probe.py` does for
+memory), and the notebooks' advice and `NEXT-OFFERING.md`'s "on by default" for next fall match
+what it shows.
 
 ### #169 Wrap the plumbing, keep the lesson inline, in every notebook
 
