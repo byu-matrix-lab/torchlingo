@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-04
+
 ### Fixed
 - **`train_model(..., use_amp=True)` uses float16 on a T4, not bfloat16.** It chose bfloat16
   whenever `torch.cuda.is_bf16_supported()` said yes, which it does on a T4 (compute
