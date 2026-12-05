@@ -28,8 +28,10 @@ quality on the table at its own floor, and the larger configuration would be bot
 cheaper in epochs. **Decided Sep 28 (Eric): A8 uses the 56.4M configuration.** Memory no
 longer argues against it: Coulson measured both models on a Colab A100
 (`notes/reports/colab-memory.md`); the largest peak, 16.35 GiB at a 50K word vocabulary and
-180-token batches, fits an L4 or A100 and not a T4, and students on paid Colab choose their
-GPU. Time per batch at worst-case lengths was 150 to 360 ms, so 35 epochs of 1,563 batches is
+180-token batches, fits an L4 or A100 and not a T4, and students on paid Colab chose their
+GPU then. No assignment uses that configuration, and from mid-November Colab offered only T4s:
+on one, A8's and A9's real configurations fit, and `use_amp=True` trains them about three
+times faster (measured Dec 4, `notes/reports/colab-t4.md`). Time per batch at worst-case lengths was 150 to 360 ms, so 35 epochs of 1,563 batches is
 two to five hours before bucketing shortens the batches. The epoch count is "about 35, and
 keep going if validation loss is still falling": the 30-epoch convergence was measured with a
 subword vocabulary, A8 uses words (about 109M parameters at the real corpus's vocabularies),
