@@ -601,7 +601,7 @@ notebooks:
   09-fine-tuning-nllb:
     purpose: how much fine-tuning is enough and what it costs, on the student's A8 split, after
       A14
-    aside: (reading; GPU, and more memory than a T4)
+    aside: (reading; GPU, a T4 included)
     lesson: a learning curve, and where more steps stop paying; forgetting, in the direction
       and the language not trained; what a learning rate set too high looks like
     student_must: give A14's code and a third language they can read; predict the chrF after

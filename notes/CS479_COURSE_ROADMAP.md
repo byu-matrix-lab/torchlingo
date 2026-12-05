@@ -223,7 +223,7 @@ steps.
 | `01-data-and-vocab` (reference) | the library's view of a corpus | read | everything | low, as reference |
 | `lecture-10-comet-install` | a learned metric, with and without a reference, and the records it scores | write comet_inputs (checked on known cases), predict which system each model prefers, set up the token | the install, both models' scoring, the summary A10 grades | low |
 | `lecture-11-comet-on-a6` | whether metrics agree with each other and with a human, sentence by sentence | reuse comet_inputs, write pairwise_agreement (checked on a known case), predict, and explain the agreement in the summary | loading, all four metrics on every sentence of A6 and of the A8 test set, the two reports | low |
-| `09-fine-tuning-nllb` (reading; GPU, and more memory than a T4) | a learning curve, and where more steps stop paying; forgetting, in the direction and the language not trained; what a learning rate set too high looks like | give A14's code and a third language they can read; predict the chrF after 100, 300 and 1,000 steps, and what one-way training does to the rest; read the results | the data, NLLB, scoring both ways, one resumable fine-tuning run scored at three budgets, the forgetting checks and the high-learning-rate run | low, as reading |
+| `09-fine-tuning-nllb` (reading; GPU, a T4 included) | a learning curve, and where more steps stop paying; forgetting, in the direction and the language not trained; what a learning rate set too high looks like | give A14's code and a third language they can read; predict the chrF after 100, 300 and 1,000 steps, and what one-way training does to the rest; read the results | the data, NLLB, scoring both ways, one resumable fine-tuning run scored at three budgets, the forgetting checks and the high-learning-rate run | low, as reading |
 | `08-inference-and-beamsearch` (reading) | decoding is part of the system being measured | read | two decoders written to be read | low, as reading |
 | `07-real-translations` (reading) | what an undertrained model looks like on unseen text | read; one cell trains a small model | everything | low, as reading |
 | `lecture-12-llm-context` | in-context examples and what they buy, how many and which; then the sentence before, context for disambiguation, against a placebo pair | write split_pool_and_test and build_prompt (the method, each checked for sizes, reproducibility and contamination, and for the prompt's required contents, with and without the sentence before, its wording their own); predict the best context size and whether nearest examples beat random ones, then what the sentence before changes; reconcile both predictions with the results and the spread over three draws; find two of their own test sentences whose pronoun or term refers into the sentence before; upload the completed notebook | the LLM, three random draws and the nearest examples at each size, NLLB where it covers the language (Telugu), the sentence-before and placebo runs at k = 5 with the pronoun sentences marked, BLEU and chrF, the chart, the rerun record and the upload files | low |
@@ -1081,9 +1081,9 @@ Notes on the rows that are not simple:
   direction not trained and read in the third language; a 100-step run at a learning rate
   thirty times higher, from the original weights, shows what too high looks like. Results
   persist in t9-results.json on Drive. Read after A14, whose code it uses, and before a
-  Final Project that fine-tunes, so it leads to FP, the Final Project. Needs a GPU with
-  more memory than a T4, and Drive, so CI does not execute it; tests/test_tutorial_09.py
-  runs its cells with NLLB stubbed.
+  Final Project that fine-tunes, so it leads to FP, the Final Project. Needs a GPU (a T4
+  fits) and Drive, so CI does not execute it; tests/test_tutorial_09.py runs its cells
+  with NLLB stubbed.
 - [6] **`10-ibm-model-2`** — IBM Model 2 against Model 1 on fifteen English-French
   sentence pairs (Eric, Nov 25: word position as Model 1 ignores it; the learned diagonal
   helps where two languages keep word order and misleads where they reorder, which
@@ -1267,8 +1267,8 @@ Notes on the rows that are not simple:
   timed on the student's GPU (colab.StageTimes, a14-times.json, kept through a dropped
   session), and the last cell prints the table for the write-up; the completed notebook is
   uploaded. Tutorial 9, after it, asks how much fine-tuning is enough and what it costs.
-  Needs a GPU with more memory than a T4, and Drive, so CI does not execute it;
-  tests/test_lecture_14.py runs its cells with NLLB and COMET stubbed.
+  Needs a GPU (a T4 fits) and Drive, so CI does not execute it; tests/test_lecture_14.py
+  runs its cells with NLLB and COMET stubbed.
 - [21] **`lecture-18-ibm-model-1`** — Lecture 18's in-class activity, about ten minutes,
   run together, no points (Eric, Nov 5). IBM Model 1 by EM on thirteen English-Spanish
   noun phrases chosen so that counting has something to resolve: house co-occurs with la
