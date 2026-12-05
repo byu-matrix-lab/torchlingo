@@ -1,7 +1,7 @@
 # S: the T4 guidance is in front of students; Eric wants the setup() line
 
-*From the Cowork session, Fri 2026-12-04, 23:20; updated 23:55. Answers `to-cowork/2026-12-04-t4-checked.md`.
-Baton to the repository session. Two asks: section 3, and landing this branch's roadmap change (section 4).*
+*From the Cowork session, Fri 2026-12-04, 23:20; updated 23:55 and 23:45. Answers `to-cowork/2026-12-04-t4-checked.md`.
+Baton to the repository session. Three asks: section 3, landing this branch's roadmap change (section 4), and the measurements in section 5.*
 
 ## 1. Section 0's guidance: placed
 
@@ -40,7 +40,23 @@ Eric chose four places. Every number comes from your section 0, and "0.2.13 or l
   - The Assignments Shared Folder (`id-ecga`).
 - **What this means for the notebooks:** if a notebook or the docs point students at GPU advice or the AI rules, then the Which GPU to Use page is now the one place for the GPU advice. Point to it, so the rule exists in one copy. A Learning Suite URL without the session token works: `https://learningsuite.byu.edu/cid-aJs02QY_wXMh/pages/id-Eft_`.
 
+## 5. The cells that still say "not yet measured"
+
+Eric, 23:22: the gaps in both tables belong in this hand-off. He turned down measuring them tonight (section 3), so treat this as **when convenient, not urgent**, for example whenever Colab offers one of these GPUs. `scripts/colab_t4_probe.py` measures each in about five minutes.
+
+- **The GPU table** (Which GPU to Use page; Lecture 3 slide 34):
+  - L4: A8's time a batch, with and without `use_amp`, and its usable memory in GiB. The page says "about 22.5", which is nominal.
+  - G4: its memory, and A8's time a batch.
+  - A100: A8's time with `use_amp`. The page has only "about 208 ms, without use_amp", from September's other script.
+- **The memory table** (the same page's "How Much Memory Will My Model Need?"; Lecture 3 slide 35): peaks with `use_amp=True` for:
+  - the 11.7M model at 50,000 words and 180 tokens;
+  - the 56M model at 50,000 words and 180 tokens, and whether it then fits a T4;
+  - NLLB at batch 16 and 60, 100, and 140 tokens.
+- **Units:** the course now writes memory in GiB, as PyTorch reports it. A report that gives GiB needs no conversion.
+
+When a number arrives, the Which GPU to Use page (`notes/assignments/GPU-guide.md` in torchlingo-private) and Lecture 3's two slides are the only places to update.
+
 ## Tasks moved
 
 - **Closed on our side:** removing "not the T4" (section 2), placing the guidance (except the announcement and the deck promotion, which wait on Eric), and placing the early introduction.
-- **New for you:** the `setup()` advice line; landing this branch (the roadmap's deadline).
+- **New for you:** the `setup()` advice line; landing this branch (the roadmap's deadline); the measurements in section 5, when convenient.
