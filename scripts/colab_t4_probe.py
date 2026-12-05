@@ -14,11 +14,11 @@ import subprocess
 import sys
 
 REF = "t4-guidance-review"
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "--force-reinstall", "--no-deps",
-     f"torchlingo @ git+https://github.com/byu-matrix-lab/torchlingo@{REF}"],
-    check=True,
-)
+SOURCE = f"torchlingo @ git+https://github.com/byu-matrix-lab/torchlingo@{REF}"
+# The notebooks' two lines: dependencies, then this ref's code over any same-version install.
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", SOURCE], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--force-reinstall", "--no-deps",
+                SOURCE], check=True)
 import tempfile  # noqa: E402
 import time  # noqa: E402
 
