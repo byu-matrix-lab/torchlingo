@@ -8,7 +8,8 @@ Learning Suite does. Asked of you:*
    (sections 3 and 4);*
 2. *check that nothing on the course side promises students an L4, A100 or G4 (section 5);*
 3. *check the assignment pages and decks against the notebook corrections in section 6;*
-4. ***first, and urgent:** prepare the messages to the class in section 7 for Eric's approval.*
+4. ***first, and urgent:** work with Eric to send the messages to the class in section 7, which he has
+   approved.*
 
 *No announcement about the T4 or MTEval is needed. Eric used your draft for the T4 announcement on Friday, Dec 4, and has
 told the class about MTEval (section 1). You can close the announcement on your list.*
@@ -143,10 +144,11 @@ Also corrected, if a page or slide repeats them:
 
 ## 7. Recommended messages to the class
 
-Eric asked for these. **He approves the wording and the sending.** Message 1 is the urgent one, since
+Eric asked for these. **He approved both as written on Dec 7, and will work with you on sending
+them.** Message 1 is the urgent one, since
 the project is due Thursday. Please put both in the course's usual form.
 
-**Message 1, to everyone, as soon as Eric approves it:**
+**Message 1, to everyone, as soon as possible:**
 
 > **Check your Final Project's training length**
 >
