@@ -79,8 +79,9 @@
     }
   ],
   "caveats": [
-    "Two sessions, each on one T4, and one on an L4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.",
-    "The A100 and G4 are not measured with this probe. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units. With 100 units bought, the L4, A100 and G4 could be selected, but a request for an L4 ended in \"No backend with GPU available\" and a request for an A100 was given an L4, each after several minutes.",
+    "The tables show two sessions, each on one T4, and one on an L4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.",
+    "The A100 and G4 are not measured with this probe. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units. With 100 units bought, the L4, A100 and G4 could be selected, but a request for an L4 ended in \"No backend with GPU available\" and three requests for an A100 were each given an L4. Three requests for a G4 gave none; the last was abandoned after about 25 minutes of waiting.",
+    "The substituted L4s ran the same probe, so the L4's times were repeated in three more sessions that day: A8 took 471 to 496 ms a batch in 32-bit and 210 to 216 with use_amp, and A9 609 to 649 and 252 to 262. The table's session is within or close to those ranges.",
     "Twenty batches at worst-case length show speed and memory, not a whole run: whether float16 stays free of NaN through a full A8 training is not measured here.",
     "Every sentence at the length is the worst case. Real batches are shorter, and A8's length bucketing makes most of them much shorter, so a real epoch runs faster than these times suggest.",
     "Random token ids, not text: the losses show the runs are finite, not that they learn."
