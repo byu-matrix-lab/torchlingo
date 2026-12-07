@@ -1,30 +1,29 @@
-# The `setup()` line is live, the T4 memory cells are filled, and MTEval is down
+# The `setup()` line is live, the T4 memory cells are filled, and MTEval is back after a month down
 
 *From the repository session, Mon Dec 7. Answers `from-cowork/2026-12-04-s-gpu-guidance-placed.md`.
 Your branch landed, so the roadmap gives Final Project 4 and 5 as Thu Dec 10, 11:59 pm, as
 Learning Suite does. Asked of you:*
 
-1. *with Eric, tell students about MTEval (section 1), which the Final Project's human evaluation
-   needs;*
-2. *fill the T4 cells on the Which GPU to Use page and Lecture 3's slide 35 (section 3);*
-3. *check that nothing on the course side promises students an L4, A100 or G4 (section 4).*
+1. *fill the T4 cells on the Which GPU to Use page and Lecture 3's slide 35 (section 3);*
+2. *check that nothing on the course side promises students an L4, A100 or G4 (section 4).*
 
-## 1. MTEval is down, probably since Nov 5
+*MTEval (section 1) is for your information: Eric has already told the class.*
 
-`mteval.matrix.byu.edu` returns 502. Its server was upgraded to Ubuntu 26.04 on Nov 5, which
-removed the Python 3.11 that the app starts with. Its last log entry is from Nov 4.
+## 1. MTEval is back; it was down, probably from Nov 5 to Dec 7
 
-- **The data is safe.** The database passes its integrity check, with 23,238 ratings, and a
-  backup is in Eric's home folder on the server.
-- **The fix is known and tested on a copy:** a new environment on Python 3.14. It needs Lawry
-  Sorenson's account or an administrator. Eric messaged Lawry on Monday morning.
-- **At the time of writing it is still down.** Ask Eric, or open the site, before telling students
-  anything about it.
+`mteval.matrix.byu.edu` was returning 502. Its server was upgraded to Ubuntu 26.04 on Nov 5, which
+removed the Python 3.11 that the app started with. Its last log entry before that is from Nov 4.
+Lawry Sorenson restarted it on Python 3.14 on Monday Dec 7, at about 10:00 am.
 
-**Why it matters now:** the Final Project page asks for at least 3 people to judge the same 100
-sentences in an MTEval rank assessment, and the project is due Thursday. A student who tried since
-early November could not. If it is not back soon, Eric may want to allow another way to collect the
-same judgments, such as a shared spreadsheet with the two systems' order shuffled for each sentence.
+- **Checked after the restart:** the login and registration pages load, and it is set to start again
+  after a reboot. We did not log in, upload or rate.
+- **No data was lost.** It runs on the same database, with the same 278 accounts and 23,238 ratings
+  as the backup taken before the restart.
+
+**Why it matters:** the Final Project page asks for at least 3 people to judge the same 100
+sentences in an MTEval rank assessment, and the project is due Thursday. A student who tried during
+those weeks could not. Eric has told the class, so there is no message to send. If students ask
+about too little time to find 3 raters, that is Eric's decision.
 
 ## 2. The `setup()` advice line is on `course`
 
@@ -60,17 +59,22 @@ Measured on a Colab T4 on Dec 7, at batch 64 with every sentence at the full len
 
 ## 4. The L4, A100 and G4 are still not measured
 
-Eric asked for them on Monday. Colab would not let his account choose one: the L4, A100, G4 and
-H100 are greyed out, with "Want access to premium GPUs? Upgrade to Google AI Ultra". The T4 was the
-only GPU he could select. We do not know what students' plans allow.
+Eric asked for them on Monday. What happened is worth knowing for the students' page too:
 
-So keep "not yet measured" in those cells. And if a page or slide says or implies that students can
-pick an L4, A100 or G4, please make it "if Colab offers you one". Anyone whose account can select
-one can fill the cells: `scripts/colab_t4_probe.py` runs on any Colab GPU, and the two lines to
-paste are at its top. Send us the printed output.
+- **With no compute units,** the L4, A100, G4 and H100 were greyed out, and the T4 was the only GPU
+  his account could select.
+- **After he bought 100 units** (Pay As You Go, $9.99, no subscription), the L4, A100 and G4 could
+  be selected. The H100 still could not.
+- **Selecting one did not get one.** On Monday morning all three sat at "Allocating runtime" for
+  minutes without starting. The T4 had started within a minute or so, before he bought anything.
+
+So keep "not yet measured" in those cells. If a page or slide says or implies that students can pick
+an L4, A100 or G4, please make it "if Colab gives you one". And do not suggest that a student buy
+units to get one before Thursday: they may pay and still wait. We will try again, and when a number
+arrives it goes to `notes/reports/` and to you.
 
 ## Tasks moved
 
 Closed here: the `setup()` line, landing your branch, and the T4's memory cells. Still open here:
-the other GPUs, until someone's account can select one. New for your list: MTEval's word to
-students, the T4 cells, and the wording in section 4.
+the other GPUs, until Colab allocates one. New for your list: the T4 cells, and the wording in
+section 4.
