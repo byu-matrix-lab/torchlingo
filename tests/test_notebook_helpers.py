@@ -7,6 +7,8 @@ are faked, since CI has neither; the real Colab path is exercised by
 ``scripts/student_path.sh``.
 """
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -106,6 +108,31 @@ class TestSetup(unittest.TestCase):
             self.assertRaisesRegex(RuntimeError, "Change runtime type"),
         ):
             colab.setup(gpu=True)
+
+    def printed_on(self, gpu_name, **kwargs):
+        """What setup prints on a machine whose GPU has this name."""
+        with (
+            mock.patch("torch.cuda.is_available", return_value=True),
+            mock.patch("torch.cuda.get_device_name", return_value=gpu_name),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            colab.setup(**kwargs)
+        return out.getvalue()
+
+    def test_on_a_t4_it_says_how_to_train_faster(self):
+        lines = self.printed_on("Tesla T4", gpu=True).splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertIn("device Tesla T4", lines[0])
+        self.assertIn("train_model, add use_amp=True", lines[1])
+
+    def test_on_a_gpu_with_nothing_measured_it_gives_no_advice(self):
+        for name in ("NVIDIA A100-SXM4-40GB", "NVIDIA L4", "Tesla P100-PCIE-16GB"):
+            with self.subTest(gpu=name):
+                self.assertNotIn("use_amp", self.printed_on(name, gpu=True))
+
+    def test_a_notebook_that_needs_no_gpu_gets_no_advice(self):
+        """The small tutorials keep their settings, whatever runtime they land on."""
+        self.assertNotIn("use_amp", self.printed_on("Tesla T4"))
 
     def test_drive_off_colab_is_the_current_directory(self):
         with mock.patch("torch.cuda.is_available", return_value=False):

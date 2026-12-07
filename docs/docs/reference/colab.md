@@ -56,6 +56,8 @@ from torchlingo.colab import setup
 
 env = setup(gpu=True, drive=True, data=["data/pretrained/model.pt"])
 # TorchLingo 0.2.5 (course @ 11aa496) | PyTorch 2.x | device Tesla T4 | Colab
+# On a T4: where a notebook calls train_model, add use_amp=True. It trains about three times
+#   faster and uses less memory. If the loss turns to NaN, take it out.
 # Drive: /content/drive/MyDrive
 #   data/pretrained/model.pt    10.2 MB
 
@@ -64,7 +66,9 @@ device = env.device                    # cuda when there is a GPU, else cpu
 ```
 
 - **`gpu=True`** stops with instructions when there is no GPU, rather than let a training
-  run start on the CPU and take days.
+  run start on the CPU and take days. On a T4, the GPU Colab offers most often, it also says
+  how to train faster: `use_amp=True` turns on mixed precision, which does most of the
+  arithmetic in 16-bit numbers instead of 32-bit.
 - **`drive=True`** mounts Google Drive in Colab and returns `MyDrive`; elsewhere it returns
   the current directory.
 - **`data=[...]`** downloads repository files that are missing, choosing GitHub's ordinary
