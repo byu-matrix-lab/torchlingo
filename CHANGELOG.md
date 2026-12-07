@@ -12,6 +12,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one more line: add `use_amp=True` where a notebook calls `train_model`, about three times
   faster as measured on Colab. Other GPUs get no such line, since nothing is measured there.
 
+### Fixed
+- **A run that cannot resume really starts fresh.** When a checkpoint came from a model of
+  another size, `train_model` said "starting fresh" but trained a model that already held every
+  weight of the old one that fit, so a comparison of two model sizes sharing one experiment name
+  was not fair. It now puts the model, the optimizer and the schedule back first.
+- **`Config(min_freq=...)` reaches the vocabularies that `NMTDataset` and `create_dataloaders`
+  build**, and so do the config's special tokens. Both were ignored: the vocabulary came out the
+  same whatever was set. Nothing changes for a config that leaves them at their defaults.
+- **The cosine schedule counts optimizer steps under `accumulation_steps`.** It counted batches,
+  so with accumulation the learning rate barely fell before training ended.
+- **`save_data` accepts a path given as a string**, as its documentation shows.
+- **The reference beam search's warning says how to silence it correctly.** The filter it named
+  had no effect.
+
+### Changed
+- **The A8, A9 and A13 notebooks train for `EPOCHS`, however long that is.** The library's default
+  of `num_steps=100000` ended a run on a large corpus early, without saying why.
+- **A14 leaves out training pairs that hold a test sentence on either side**, rather than stopping
+  when two English sentences share a translation, and says to delete its old translations before
+  scoring a model trained further.
+- **The A6 homework scores a language written without spaces with spBLEU.** The default BLEU gave
+  good translations 0, and the notebook said `compute_bleu` handled it.
+
 ## [0.2.13] - 2026-12-04
 
 ### Fixed

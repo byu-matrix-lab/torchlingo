@@ -51,6 +51,15 @@ class TestNMTDatasetInitialization(unittest.TestCase):
         self.assertIs(dataset.src_vocab, src_vocab)
         self.assertIs(dataset.tgt_vocab, tgt_vocab)
 
+    def test_the_config_decides_the_vocabulary_it_builds(self):
+        """min_freq on the Config was ignored: every value gave the same vocabulary."""
+        special = 4  # <pad>, <unk>, <sos>, <eos>
+        for min_freq, words in ((1, 6), (2, 0)):
+            with self.subTest(min_freq=min_freq):
+                dataset = NMTDataset(self.data_file, config=Config(min_freq=min_freq))
+                self.assertEqual(len(dataset.src_vocab), special + words)
+                self.assertEqual(len(dataset.tgt_vocab), special + words)
+
     def test_dataset_init_default_column_names(self):
         """Dataset should use default column names from config."""
         dataset = NMTDataset(self.data_file)

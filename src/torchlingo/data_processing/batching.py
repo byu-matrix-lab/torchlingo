@@ -431,7 +431,7 @@ def create_dataloaders(
         elif target_units == "characters":
             # Built here rather than by NMTDataset, which would build a word vocabulary
             # for the target first, and warn that it is mostly <unk>.
-            tmp = NMTDataset(train_data, tgt_vocab=CharVocab(), config=config)
+            tmp = NMTDataset(train_data, tgt_vocab=CharVocab(config=cfg), config=config)
             tmp.tgt_vocab.build_vocab(tmp.tgt_texts)
             src_vocab = tmp.src_vocab
             tgt_vocab = tmp.tgt_vocab

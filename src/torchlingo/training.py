@@ -7,6 +7,8 @@ in `torchlingo.inference` to keep responsibilities separated.
 
 from __future__ import annotations
 
+import copy
+import math
 import pickle
 import warnings
 from dataclasses import dataclass, field
@@ -238,15 +240,19 @@ def train_model(
         model: Seq2seq model (Transformer or LSTM) supporting forward(src, tgt).
         train_loader: DataLoader yielding (src, tgt) tensors.
         val_loader: Optional DataLoader for validation loss.
-        num_epochs: Number of training epochs to run.
-        optimizer: Optimizer instance. Defaults to Adam with config.learning_rate.
+        num_epochs: Number of training epochs to run, at most: training also ends at
+            config.num_steps optimizer steps (100,000 by default), or after
+            config.patience validations in a row without a better loss (10 by default).
+        optimizer: Optimizer instance. Defaults to AdamW with config.learning_rate and
+            config.weight_decay.
         criterion: Loss function. Defaults to CrossEntropyLoss with padding ignore.
         scheduler: Optional LR scheduler stepped once per optimizer step.
         gradient_clip: If provided, max gradient norm applied each step.
         device: Torch device, or its name such as ``"cpu"`` or ``"cuda"``. Defaults to
             CUDA if available else CPU.
         config: TorchLingo Config providing pad_idx, label_smoothing, etc.
-        save_dir: If provided, best model (lowest val loss) is saved here.
+        save_dir: If provided, best model (lowest val loss) is saved here. Choosing the
+            best needs a val_loader.
         use_amp: Enable automatic mixed precision for speed on GPUs. Uses
             bfloat16 where the GPU computes in it natively (A100, L4 and later;
             more numerically stable for transformers), otherwise float16 with
@@ -336,7 +342,10 @@ def train_model(
             )
             is_plateau_scheduler = True
         elif scheduler_type == "cosine":
-            total_steps = num_epochs * len(train_loader)
+            # Optimizer steps, not batches: accumulation takes one step per window, and
+            # one for the incomplete window at an epoch's end.
+            steps_per_epoch = math.ceil(len(train_loader) / accumulation_steps)
+            total_steps = num_epochs * steps_per_epoch
             sched = get_cosine_annealing_scheduler(
                 opt,
                 warmup_steps=cfg.warmup_steps,
@@ -399,6 +408,14 @@ def train_model(
     # fatal: a corrupt or incompatible checkpoint should cost this run's history,
     # not the ability to train at all.
     if checkpointer is not None and checkpointer.has_checkpoint():
+        # load_state_dict copies every tensor that fits before it raises over one that does
+        # not, so a failed resume would leave this model partly trained. Keep its start.
+        untouched = {
+            name: value.detach().cpu().clone() if torch.is_tensor(value) else value
+            for name, value in model.state_dict().items()
+        }
+        opt_start = copy.deepcopy(opt.state_dict())
+        sched_start = copy.deepcopy(sched.state_dict())
         try:
             state = checkpointer.load(model, opt, sched, scaler=scaler)
         except (
@@ -412,6 +429,9 @@ def train_model(
             AttributeError,
             pickle.UnpicklingError,
         ) as exc:
+            model.load_state_dict(untouched)
+            opt.load_state_dict(opt_start)
+            sched.load_state_dict(sched_start)
             print(f"Could not resume from checkpoint ({exc}); starting fresh.")
         else:
             start_epoch = state.epoch + 1

@@ -208,6 +208,12 @@ class TestSaveData(unittest.TestCase):
             loaded = pd.read_csv(tsv_file, sep="\t")
             self.assertEqual(len(loaded), 1)
 
+    def test_save_data_accepts_a_string_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            df = pd.DataFrame({config.SRC_COL: ["hello"], config.TGT_COL: ["hola"]})
+            save_data(df, f"{tmp}/new/output.tsv")
+            self.assertEqual(len(pd.read_csv(f"{tmp}/new/output.tsv", sep="\t")), 1)
+
     def test_save_data_csv(self):
         """save_data should save CSV files."""
         with tempfile.TemporaryDirectory() as tmp:
