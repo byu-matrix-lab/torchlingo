@@ -55,10 +55,9 @@ than silently showing you sentence zero — index it yourself with `weights[i]`.
 the code above does not care which model you hand it.
 
 On the Transformer the weights come from the **last decoder layer** with heads
-averaged. That is the conventional choice for alignment plots. For every layer,
-or per-head maps, use
+averaged. That is the conventional choice for alignment plots. For every layer, use
 [`capture_cross_attention`](#torchlingo.models.transformer_simple.capture_cross_attention)
-directly.
+directly. It averages the heads too.
 
 !!! warning "Call `eval()` first"
     In training mode, attention dropout randomly zeroes weights and rescales
@@ -239,7 +238,8 @@ from torchlingo.visualization import format_beam_search
 
 trace = []
 tokens = beam_search_decode(model, src, beam_size=3, trace=trace)
-print(format_beam_search(trace, itos=tgt_vocab.idx2token, winner=tokens))
+names = tgt_vocab.indices_to_tokens(range(len(tgt_vocab)))   # what each id is, for any vocabulary
+print(format_beam_search(trace, itos=names, winner=tokens))
 ```
 
 Tracing is observation only. It never changes the result, and costs nothing when omitted.

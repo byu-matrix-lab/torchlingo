@@ -20,11 +20,12 @@ from torchlingo.data_processing import NMTDataset, collate_fn, create_dataloader
 dataset = NMTDataset("data/train.tsv")
 loader = DataLoader(dataset, batch_size=32, collate_fn=collate_fn)
 
-# Or use the convenience function
-train_loader, val_loader = create_dataloaders(
+# Or use the convenience function, which also builds the vocabularies
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
     train_file="data/train.tsv",
     val_file="data/val.tsv",
     batch_size=32,
+    num_workers=0,
 )
 ```
 
@@ -67,7 +68,6 @@ loader = DataLoader(
     batch_size=32,
     shuffle=True,
     collate_fn=collate_fn,
-    num_workers=4,  # Parallel data loading
 )
 
 for src_batch, tgt_batch in loader:
@@ -102,30 +102,36 @@ The easiest way to create properly configured loaders:
 ```python
 from torchlingo.data_processing import create_dataloaders
 
-train_loader, val_loader = create_dataloaders(
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
     train_file="data/train.tsv",
     val_file="data/val.tsv",
     batch_size=32,
-    shuffle_train=True,
+    num_workers=0,
     use_bucketing=True,  # Optional: enable bucketing
 )
 ```
 
-### With Shared Vocabularies
+It shuffles the training data, and it builds the vocabularies from the training file only, then uses
+them for both loaders.
+
+### With Vocabularies You Built
+
+To choose the vocabularies yourself, build the datasets and pass them in place of the file names:
 
 ```python
-from torchlingo.data_processing import NMTDataset, create_dataloaders
+from torchlingo.data_processing import NMTDataset, SimpleVocab, create_dataloaders
+from torchlingo.preprocessing import load_data
 
-# Build vocab on training data
-train_dataset = NMTDataset("data/train.tsv")
+train_df = load_data("data/train.tsv")
+src_vocab, tgt_vocab = SimpleVocab(min_freq=5), SimpleVocab(min_freq=5)
+src_vocab.build_vocab(train_df["src"].tolist())
+tgt_vocab.build_vocab(train_df["tgt"].tolist())
 
-# Pass to create_dataloaders
-train_loader, val_loader = create_dataloaders(
-    train_file="data/train.tsv",
-    val_file="data/val.tsv",
-    src_vocab=train_dataset.src_vocab,
-    tgt_vocab=train_dataset.tgt_vocab,
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
+    train_file=NMTDataset("data/train.tsv", src_vocab=src_vocab, tgt_vocab=tgt_vocab),
+    val_file=NMTDataset("data/val.tsv", src_vocab=src_vocab, tgt_vocab=tgt_vocab),
     batch_size=32,
+    num_workers=0,
 )
 ```
 
@@ -178,31 +184,34 @@ sampler = BucketBatchSampler(
 
 ## Configuration
 
-All batching functions respect the `Config` object:
+`create_dataloaders` takes `batch_size`, `num_workers`, `device` and `pad_idx` from the `Config` when
+you do not pass them:
 
 ```python
 from torchlingo.config import Config
 
-config = Config(
-    batch_size=64,
-    pad_idx=0,
-)
+config = Config(batch_size=64, num_workers=0)
 
-train_loader, val_loader = create_dataloaders(
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
     train_file="data/train.tsv",
     val_file="data/val.tsv",
     config=config,
 )
 ```
 
+Bucketing and SentencePiece are arguments only: `Config(use_bucketing=True)` and
+`Config(use_sentencepiece=True)` change nothing here.
+
 ## Performance Tips
 
-1. **Use `num_workers`** for parallel data loading:
+1. **Pass `num_workers=0`**. The default is 4 worker processes, and they take time to start, about
+   23 seconds on a Mac. In our tests there, up to 20,000 pairs, they never made that time back:
    ```python
-   DataLoader(..., num_workers=4)
+   create_dataloaders(..., num_workers=0)
    ```
 
-2. **Enable bucketing** for datasets with variable lengths:
+2. **Enable bucketing** for datasets with variable lengths. It drops the last, incomplete batch of
+   each bucket, so use a small batch size on a small corpus:
    ```python
    create_dataloaders(..., use_bucketing=True)
    ```

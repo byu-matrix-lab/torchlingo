@@ -34,11 +34,13 @@ print(result.best_checkpoint)          # a file under OUT_DIR / "best"
 
 | argument | what it gives you |
 | --- | --- |
-| `save_dir` | the best model so far, as one file [`load_model`](checkpoint.md) reloads in a new session |
+| `save_dir` | the best model so far, as one file [`load_model`](checkpoint.md) reloads in a new session. Needs a `val_loader`, since "best" means lowest validation loss |
 | `checkpointer` | a run that resumes where it stopped after a dropped session, rather than starting again |
 
-Pass both. A run with only `save_dir` leaves a model but starts over after a disconnect; a run
-with only `checkpointer` resumes but leaves no single file to translate with. See
+Pass both. A run with only `save_dir` leaves a model but starts over after a disconnect. A run with
+only `checkpointer` resumes, and writes its best model to `config.checkpoint_path`, by default
+`checkpoints/model_best.pt` in the folder you are working in. In Colab that is lost with the session,
+and the next run overwrites it. See
 [Training Checkpoints](training_checkpoint.md) for how resuming works.
 
 ## Settings that are arguments, not `Config` fields
@@ -48,6 +50,8 @@ Most settings come from the `config` you pass, but a few belong to the call:
 - **`gradient_clip`** clips the gradient norm at that value. It defaults to `None`, meaning no
   clipping, whatever `Config.grad_clip` says: `train_model` does not read that field. The course
   notebooks pass `gradient_clip=1.0`.
+- **`use_amp=True`** trains in mixed precision: about three times faster for A8's model on a Colab T4,
+  and about twice on an L4.
 - **`device`** defaults to the GPU when there is one, else the CPU. Pass it explicitly to use
   anything else, an Apple GPU (`"mps"`) for instance.
 - **`log_every`** prints a `Train Loss` line, the mean loss since the last one, every that many

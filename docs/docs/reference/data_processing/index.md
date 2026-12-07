@@ -61,10 +61,11 @@ from torchlingo.data_processing import (
 dataset = NMTDataset("data/train.tsv")
 
 # Create data loaders
-train_loader, val_loader = create_dataloaders(
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
     train_file="data/train.tsv",
     val_file="data/val.tsv",
     batch_size=32,
+    num_workers=0,
 )
 
 # Iterate
@@ -81,6 +82,7 @@ for src_batch, tgt_batch in train_loader:
 | [`NMTDataset`](dataset.md#torchlingo.data_processing.dataset.NMTDataset) | PyTorch Dataset for parallel text |
 | [`BaseVocab`](vocab.md#torchlingo.data_processing.vocab.BaseVocab) | Shared vocabulary interface |
 | [`SimpleVocab`](vocab.md#torchlingo.data_processing.vocab.SimpleVocab) | Simple whitespace vocabulary |
+| [`CharVocab`](vocab.md#torchlingo.data_processing.vocab.CharVocab) | One token per character |
 | [`SentencePieceVocab`](vocab.md#torchlingo.data_processing.vocab.SentencePieceVocab) | Subword vocabulary wrapper |
 | [`MeCabVocab`](vocab.md#torchlingo.data_processing.vocab.MeCabVocab) | Japanese morphological analysis |
 | [`JiebaVocab`](vocab.md#torchlingo.data_processing.vocab.JiebaVocab) | Chinese word segmentation |
@@ -91,7 +93,7 @@ for src_batch, tgt_batch in train_loader:
 | Function | Purpose |
 | -------- | ------- |
 | [`collate_fn()`](batching.md#torchlingo.data_processing.batching.collate_fn) | Pad sequences in a batch |
-| [`create_dataloaders()`](batching.md#torchlingo.data_processing.batching.create_dataloaders) | Create train/val loaders |
+| [`create_dataloaders()`](batching.md#torchlingo.data_processing.batching.create_dataloaders) | Create train/val loaders, and the vocabularies |
 
 ## Typical Workflow
 

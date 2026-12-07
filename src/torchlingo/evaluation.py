@@ -404,16 +404,18 @@ def compute_ter(
     """Compute corpus-level TER (Translation Error Rate) score.
 
     TER measures the minimum number of edits (insertions, deletions, substitutions,
-    shifts) needed to transform predictions into references. Lower scores are better
-    (0 = perfect, 100 = completely wrong).
+    shifts) needed to transform predictions into references, per 100 reference words.
+    Lower scores are better and 0 is perfect. There is no upper limit: a translation
+    much longer than its reference can need more than 100.
 
     Args:
         predictions: List of predicted translations.
         references: List of reference translations (single or multiple per sample).
-        normalized: If True, apply normalization (lowercase, punctuation removal).
+        normalized: If True, split punctuation from words and decode XML entities
+            before comparing. TER lowercases either way, and removes no punctuation.
 
     Returns:
-        TER object with ``.score`` (0-100, lower is better) and a ``.signature``
+        TER object with ``.score`` (lower is better) and a ``.signature``
         string recording how the score was produced.
 
     Example:

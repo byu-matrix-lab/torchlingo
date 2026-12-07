@@ -190,7 +190,8 @@ class SimpleTransformer(nn.Module):
     A standard transformer architecture combining an encoder and decoder, each
     composed of stacked multi-head self-attention and feed-forward layers. Uses
     the fixed sinusoidal positional encoding from Vaswani et al. (2017).
-    Embeddings are scaled by sqrt(d_model) to prevent vanishing gradients.
+    Embeddings are multiplied by sqrt(d_model) before the positions are added, as in
+    that paper; ``embedding_init`` below decides how large that makes them.
 
     Args:
         src_vocab_size (int): Size of the source vocabulary.
@@ -524,9 +525,10 @@ class SimpleTransformer(nn.Module):
     def _embed(self, tokens: torch.Tensor, is_src: bool) -> torch.Tensor:
         """Embed and scale tokens, then add sinusoidal positional encodings.
 
-        Looks up token embeddings and scales them by sqrt(d_model) so the
-        embedding magnitude matches the positional encoding magnitude, then
-        adds the positional encodings.
+        Looks up token embeddings, multiplies them by sqrt(d_model), then adds the
+        positional encodings. The two are the same size when the embeddings started
+        at N(0, 1/d_model), which is ``embedding_init="scaled"``; with the default
+        start, the embeddings are sqrt(d_model) times larger.
 
         Args:
             tokens (torch.Tensor): Token indices of shape (batch_size, seq_len).

@@ -70,14 +70,15 @@ architecture.
 This is exactly how the empty-translation bug was caught: loss 3.02, baseline 3.18. It
 had learned almost nothing, and five epochs was simply not enough.
 
-**Partial damage does not flatten the loss.** In the
-[diagnosing-failures tutorial](../tutorials/06-diagnosing-failures.ipynb), freezing the
-encoder still let training reach roughly 0.74 validation loss against a healthy 0.10: a
-randomly initialized encoder is a fixed random projection of the input, and the decoder
-can learn to read it. Translations came out mostly right with the *numbers wrong*, because
-precise token identity is what a random projection loses first. A merely disappointing
-model looks the same, which is why the gradient check earns its place: it is the
-difference between "needs more epochs" and "26 parameters were never going to move."
+**Partial damage does not flatten the loss.** Take the model from the
+[diagnosing-failures tutorial](../tutorials/06-diagnosing-failures.ipynb), freeze its encoder
+and train it as usual. Over three seeds, validation loss still fell to between 0.04 and 0.06,
+against a healthy 0.008, and at least 394 of the 400 validation translations came out exactly
+right. A randomly initialized encoder is a fixed random projection of the input, and on a task
+this easy the decoder can learn to read it. Nothing in the curve or the output says that half
+the network never trained; a model that is merely a little worse looks the same. That is why
+the gradient check earns its place: it is the difference between "needs more epochs" and
+"26 parameter tensors were never going to move."
 
 ### 3. Is it learning the *wrong* thing?
 

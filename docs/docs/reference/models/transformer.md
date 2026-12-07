@@ -66,8 +66,9 @@ model = SimpleTransformer(
 logits = model(src_batch, tgt_batch)  # [batch, tgt_len, vocab]
 
 # Inference
-memory = model.encode(src_batch)
-logits = model.decode(tgt_batch, memory)
+from torchlingo.inference import translate_batch
+
+translate_batch(model, ["Good morning."], src_vocab, tgt_vocab)
 ```
 
 ## API Reference
@@ -95,6 +96,8 @@ logits = model.decode(tgt_batch, memory)
 | `max_seq_length` | int | 512 | Maximum sequence length |
 | `dropout` | float | 0.1 | Dropout rate |
 | `pad_idx` | int | 0 | Padding token index |
+| `norm_first` | bool | False | Normalize before each sublayer instead of after |
+| `embedding_init` | str | `"pytorch"` | How embeddings start: `"pytorch"` or `"scaled"` (see [Embedding Scaling](#embedding-scaling)) |
 | `config` | Config | None | Configuration object |
 
 ## Examples
@@ -130,27 +133,28 @@ loss = criterion(
 
 ### Inference (Greedy Decoding)
 
+Use the library's decoders rather than writing the loop yourself:
+
 ```python
-def greedy_decode(model, src, tgt_vocab, max_len=50, device="cpu"):
-    model.eval()
-    src = src.to(device)
-    
-    # Encode source
-    memory = model.encode(src)
-    
-    # Start with SOS
-    ys = torch.tensor([[tgt_vocab.sos_idx]], device=device)
-    
-    for _ in range(max_len):
-        logits = model.decode(ys, memory)
-        next_token = logits[:, -1, :].argmax(dim=-1, keepdim=True)
-        ys = torch.cat([ys, next_token], dim=1)
-        
-        if next_token.item() == tgt_vocab.eos_idx:
-            break
-    
-    return ys[0].tolist()
+from torchlingo.inference import greedy_decode
+
+src = torch.tensor([src_vocab.encode("Good morning.", add_special_tokens=True)])
+tokens = greedy_decode(model, src, max_len=50)[0]
+print(tgt_vocab.decode(tokens, skip_special_tokens=True))
 ```
+
+If you do write one, pass `decode` a causal mask, which it does not make for itself. Without it each
+position sees the ones after it, which never happens in training. Nothing raises, and the
+translations get worse:
+
+```python
+from torchlingo.models.transformer_simple import create_causal_mask
+
+memory = model.encode(src)
+logits = model.decode(tgt, memory, tgt_mask=create_causal_mask(tgt.size(1), tgt.device))
+```
+
+With a batch of sentences, also pass both calls the padding mask, `src_key_padding_mask`.
 
 ### Custom Masking
 
@@ -184,18 +188,25 @@ Fixed sine/cosine waves of geometrically increasing wavelengths are added to the
 
 ### Automatic Masking
 
-The model automatically generates:
+A full forward pass, `model(src, tgt)`, makes its own:
 
 1. **Padding masks**: Prevent attention to PAD tokens
 2. **Causal masks**: Prevent decoder from seeing future tokens
 
+`encode` and `decode` do not: called on their own, they use only the masks you pass.
+
 ### Embedding Scaling
 
-Embeddings are scaled by √d_model to maintain variance:
+Embeddings are multiplied by √d_model before the positions are added, as in the original paper:
 
 ```python
 src_emb = self.src_tok_emb(src) * math.sqrt(self.d_model)
 ```
+
+How large that makes them depends on how they start. With `embedding_init="scaled"` they start small,
+with a standard deviation of 1/√d_model, so the product is about 1, the same size as the positional
+encoding. With the default, `"pytorch"`, they start at 1 and the product is √d_model, about 23 at
+`d_model=512`, which drowns the positions out early in training. The course notebooks use `"scaled"`.
 
 ### Xavier Initialization
 
@@ -209,6 +220,8 @@ for m in self.modules():
 
 ## Model Variants
 
+The parameter counts are for vocabularies of 10,000 on each side.
+
 ### Tiny (Demo/Testing)
 
 ```python
@@ -217,7 +230,7 @@ model = SimpleTransformer(
     d_model=64, n_heads=2,
     num_encoder_layers=1, num_decoder_layers=1,
 )
-# ~500K params, trains in seconds
+# about 2.5M parameters
 ```
 
 ### Base
@@ -228,7 +241,7 @@ model = SimpleTransformer(
     d_model=512, n_heads=8,
     num_encoder_layers=6, num_decoder_layers=6,
 )
-# ~65M params, good quality
+# about 59M parameters
 ```
 
 ### Large
@@ -240,7 +253,7 @@ model = SimpleTransformer(
     num_encoder_layers=6, num_decoder_layers=6,
     d_ff=4096,
 )
-# ~200M params, high quality
+# about 207M parameters
 ```
 
 ## Computational Considerations

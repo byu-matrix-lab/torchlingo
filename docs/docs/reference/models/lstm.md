@@ -80,7 +80,7 @@ logits = model(src_batch, tgt_batch)  # [batch, tgt_len, vocab]
 | `emb_dim` | int | 256 | Embedding dimension |
 | `hidden_dim` | int | 512 | LSTM hidden dimension |
 | `num_layers` | int | 2 | Number of stacked LSTM layers |
-| `dropout` | float | 0.1 | Dropout between LSTM layers |
+| `dropout` | float | 0.2 | Dropout between LSTM layers |
 | `pad_idx` | int | 0 | Padding token index |
 | `attention` | bool | False | Let the decoder attend over encoder outputs |
 | `attn_type` | str | `"dot"` | Scorer: `"dot"` (Luong) or `"additive"` (Bahdanau) |
@@ -146,6 +146,9 @@ from torchlingo.inference import beam_search_decode, greedy_decode
 decoded = greedy_decode(model, src_batch, max_len=50)      # list[list[int]]
 tokens = beam_search_decode(model, src, beam_size=5)       # one sentence
 ```
+
+In a batch, `greedy_decode` runs until every sentence has ended, so a shorter one has extra tokens
+after its `<eos>`. Cut each at its first `<eos>`, or call `translate_batch`, which does that for you.
 
 The search is the same code that decodes a Transformer — see
 [Decoding](../../concepts/decoding.md). Three methods make that possible:
@@ -252,6 +255,8 @@ Input embeddings
 
 ## Model Variants
 
+The parameter counts are for vocabularies of 10,000 on each side.
+
 ### Small
 
 ```python
@@ -261,7 +266,7 @@ model = SimpleSeq2SeqLSTM(
     hidden_dim=256,
     num_layers=1,
 )
-# ~3M params
+# about 5.9M parameters
 ```
 
 ### Medium
@@ -273,7 +278,7 @@ model = SimpleSeq2SeqLSTM(
     hidden_dim=512,
     num_layers=2,
 )
-# ~15M params
+# about 17.6M parameters
 ```
 
 ### Large
@@ -285,7 +290,7 @@ model = SimpleSeq2SeqLSTM(
     hidden_dim=1024,
     num_layers=4,
 )
-# ~50M params
+# about 83.5M parameters
 ```
 
 ## Limitations

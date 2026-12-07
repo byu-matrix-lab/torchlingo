@@ -90,8 +90,8 @@ from a model that has already learned something.
 
 ## When it saves
 
-- Every `save_every_seconds` (default 600), or every `save_every_steps` if you
-  set that instead. Set either to `0` to disable that trigger.
+- Every `save_every_seconds` (default 600), and also every `save_every_steps` if you
+  set that: both triggers are then on. Set either to `0` to turn it off.
 - Always at the end of an epoch, regardless of the interval, because an epoch is
   the natural resume point and the cost is small relative to one.
 
@@ -105,13 +105,12 @@ If a checkpoint cannot be loaded (truncated, or written by a different model
 architecture), `train_model` reports it and starts fresh rather than raising.
 Failing to resume should cost you the history, not the ability to train.
 
-!!! warning "The Colab path is not covered by CI"
+!!! note "The Colab path is not covered by CI"
     GitHub's runners have no Google Drive to mount, so `is_colab`, `mount_drive`
     and the Drive-backed paths cannot be exercised automatically. Everything
     else here is tested, including save, resume, interval logic and corruption
-    handling. The Drive integration has been written and reviewed carefully but
-    has not been run in a live Colab session — if you use it there, please report
-    what happens.
+    handling. The Drive integration was checked by hand in a live Colab session in
+    September 2026.
 
 ## API Reference
 

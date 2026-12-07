@@ -492,7 +492,8 @@ def greedy_decode(
             path uses src_embed/encoder/decoder/output modules present in
             SimpleSeq2SeqLSTM.
         src: Source tensor (batch, src_len).
-        max_len: Maximum decoded length (including SOS/EOS).
+        max_len: Most tokens to generate, counting EOS but not the SOS each
+            sequence starts with.
         device: Torch device. Defaults to model's device or CUDA/CPU.
         config: TorchLingo Config providing special token indices.
         return_attention: Also return the cross-attention for each decoded
@@ -501,8 +502,12 @@ def greedy_decode(
             extra forward pass per sentence.
 
     Returns:
-        List of decoded token ID sequences (one list per batch element). If
-        ``return_attention`` is True, returns ``(sequences, weights)`` where
+        List of decoded token ID sequences (one list per batch element).
+        **Cut each one at its first EOS before turning it into text.** A batch is
+        decoded until its last sentence ends, so a sentence that ended sooner has
+        meaningless tokens after its EOS. :func:`translate_batch` cuts them for you.
+
+        If ``return_attention`` is True, returns ``(sequences, weights)`` where
         weights is a **list** of ``(tgt_len, src_len)`` tensors, one per
         sentence. A list rather than a stacked tensor because decoded
         sequences differ in length and padding them would invent attention

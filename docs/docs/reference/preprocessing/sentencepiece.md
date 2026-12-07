@@ -32,13 +32,17 @@ The `▁` character marks the start of a word.
 from torchlingo.preprocessing import train_sentencepiece
 
 train_sentencepiece(
-    input_files=["data/train.txt"],
+    input_files=["data/train.tsv"],
     model_prefix="models/sp",
     vocab_size=8000,
     model_type="bpe",
 )
 # Creates: models/sp.model, models/sp.vocab
 ```
+
+It reads the same files as the rest of the library, a TSV for instance, and trains on both the `src`
+and the `tgt` columns, so this makes one model shared by the two languages. It does not read plain
+`.txt` files; `parallel_txt_to_dataframe` turns a pair of them into a TSV.
 
 ### Using a Model
 
@@ -47,13 +51,12 @@ from torchlingo.data_processing import SentencePieceVocab
 
 sp = SentencePieceVocab("models/sp.model")
 
-# Tokenize
-tokens = sp.tokenize("Hello world")
-print(tokens)  # ['▁Hello', '▁world']
-
 # Encode to indices
 indices = sp.encode("Hello world", add_special_tokens=True)
-print(indices)  # [2, 145, 892, 3]
+print(indices)  # e.g. [2, 145, 892, 3]
+
+# See the pieces
+print(sp.indices_to_tokens(indices))  # e.g. ['<sos>', '▁Hello', '▁world', '<eos>']
 
 # Decode back
 text = sp.decode(indices, skip_special_tokens=True)
@@ -126,7 +129,7 @@ train_sentencepiece(
 )
 
 # Other options
-train_sentencepiece(input_files, model_prefix, normalization_rule_name="nfc")
+train_sentencepiece(input_files, model_prefix, normalization_rule_name="nfkc")
 train_sentencepiece(input_files, model_prefix, normalization_rule_name="identity")
 ```
 
@@ -134,54 +137,42 @@ train_sentencepiece(input_files, model_prefix, normalization_rule_name="identity
 
 ### Complete Training Pipeline
 
+From two text files, one sentence a line, to loaders of subword ids:
+
 ```python
-from pathlib import Path
+from torchlingo.data_processing import create_dataloaders
 from torchlingo.preprocessing import (
-    load_data,
+    parallel_txt_to_dataframe,
     save_data,
+    split_exact,
     train_sentencepiece,
 )
 
-# Prepare training text (combine src and tgt for shared vocab)
-df = load_data("data/train.tsv")
-train_text = df['src'].tolist() + df['tgt'].tolist()
+# Split first, so the tokenizer never sees the validation or test sentences
+df = parallel_txt_to_dataframe("data/en.txt", "data/es.txt")
+train_df, val_df, test_df = split_exact(df, n_val=2000, n_test=2000, seed=479)
+for name, part in [("train", train_df), ("val", val_df), ("test", test_df)]:
+    save_data(part, f"data/{name}.tsv")
 
-# Save as text file for SentencePiece
-text_path = Path("data/train_combined.txt")
-with open(text_path, "w") as f:
-    f.write("\n".join(train_text))
+# One model for both languages
+train_sentencepiece(["data/train.tsv"], "models/shared_sp", vocab_size=16000)
 
-# Train SentencePiece
-train_sentencepiece(
-    input_files=[str(text_path)],
-    model_prefix="models/shared_sp",
-    vocab_size=16000,
-    model_type="bpe",
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
+    "data/train.tsv",
+    "data/val.tsv",
+    use_sentencepiece=True,
+    sp_model_path="models/shared_sp.model",
+    num_workers=0,
 )
 ```
 
 ### Separate Source/Target Models
 
-```python
-# Source language model
-with open("data/train_src.txt", "w") as f:
-    f.write("\n".join(df['src']))
-    
-train_sentencepiece(
-    ["data/train_src.txt"],
-    "models/sp_en",
-    vocab_size=8000,
-)
+Name the column each model should learn from:
 
-# Target language model
-with open("data/train_tgt.txt", "w") as f:
-    f.write("\n".join(df['tgt']))
-    
-train_sentencepiece(
-    ["data/train_tgt.txt"],
-    "models/sp_es",
-    vocab_size=8000,
-)
+```python
+train_sentencepiece(["data/train.tsv"], "models/sp_en", vocab_size=8000, columns=["src"])
+train_sentencepiece(["data/train.tsv"], "models/sp_es", vocab_size=8000, columns=["tgt"])
 ```
 
 ### Using with NMTDataset
@@ -203,18 +194,22 @@ dataset = NMTDataset(
 
 ## Configuration via Config
 
+`train_sentencepiece` takes these settings from a `Config` when you do not pass them:
+
 ```python
 from torchlingo.config import Config
 
 config = Config(
-    use_sentencepiece=True,
-    sentencepiece_model_prefix="models/sp",
     vocab_size=16000,
     sp_model_type="bpe",
     sp_character_coverage=1.0,
     sp_normalization_rule_name="nmt_nfkc",
 )
+train_sentencepiece(["data/train.tsv"], "models/sp", config=config)
 ```
+
+To train a translation model on the pieces, pass `use_sentencepiece=True` to `create_dataloaders`, as
+above. Setting it on the `Config` does nothing there.
 
 ## Best Practices
 
@@ -222,19 +217,16 @@ config = Config(
 
 ```python
 # ✅ Good: Train on training data
-train_sentencepiece(["data/train.txt"], model_prefix)
+train_sentencepiece(["data/train.tsv"], model_prefix)
 
 # ❌ Bad: Including test data
-train_sentencepiece(["data/train.txt", "data/test.txt"], model_prefix)
+train_sentencepiece(["data/train.tsv", "data/test.tsv"], model_prefix)
 ```
 
 ### 2. Combine Source and Target for Shared Vocab
 
-For similar languages (e.g., Spanish-Portuguese), a shared vocabulary works well:
-
-```python
-combined = df['src'].tolist() + df['tgt'].tolist()
-```
+For similar languages (e.g., Spanish-Portuguese), a shared vocabulary works well. It is what
+`train_sentencepiece` makes unless you pass `columns`.
 
 ### 3. Use Appropriate Vocab Size
 
@@ -276,11 +268,4 @@ print(f"IDs: {ids}")
     Adjust `vocab_size`:
     ```python
     train_sentencepiece(..., vocab_size=16000)
-    ```
-
-??? question "Training is slow"
-    For large datasets, use sampling:
-    ```python
-    # SentencePiece automatically samples if data is large
-    train_sentencepiece(..., input_sentence_size=10000000)
     ```

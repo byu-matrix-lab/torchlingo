@@ -40,7 +40,7 @@ $$
 \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
 $$
 
-This is **permutation invariant**—shuffling the input gives shuffled output with the same attention weights. We need to inject position information.
+This is **permutation equivariant**: shuffle the input and you get the same outputs, shuffled the same way, so word order makes no difference. We need to inject position information.
 
 ### The Sinusoidal Solution
 
@@ -85,7 +85,7 @@ model = SimpleTransformer(
 )
 ```
 
-Token embeddings are scaled by $\sqrt{d_{model}}$ (so they don't drown out the position signal) and the encoding is added in the `_embed` method before the encoder/decoder layers. Dropout is applied to the sum, as in the original paper.
+Token embeddings are multiplied by $\sqrt{d_{model}}$ and the encoding is added in the `_embed` method before the encoder/decoder layers. Whether the two are then the same size depends on `embedding_init`; see [Embedding Scaling](transformer.md#embedding-scaling). Dropout is applied to the sum, as in the original paper.
 
 ## Handling Long Sequences
 

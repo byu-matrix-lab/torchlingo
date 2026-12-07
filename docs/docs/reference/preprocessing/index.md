@@ -40,6 +40,14 @@ The `preprocessing` module provides tools for:
 
     [:octicons-arrow-right-24: Multilingual Reference](multilingual.md)
 
+-   :material-check-decagram:{ .lg .middle } **Alignment Checks**
+
+    ---
+
+    Is the corpus really parallel?
+
+    [:octicons-arrow-right-24: Alignment Reference](alignment.md)
+
 </div>
 
 ## Quick Start

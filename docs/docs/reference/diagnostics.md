@@ -66,11 +66,13 @@ sorts every parameter into three buckets, each a different bug with a different 
 
 | Bucket | Meaning | Usual cause |
 | ------ | ------- | ----------- |
-| **frozen** | `requires_grad=False` | a submodule was frozen, or the optimizer was built over a filtered parameter list |
+| **frozen** | `requires_grad=False` | a submodule was frozen, and someone forgot |
 | **dead** | gradient is `None` or all zeros | the graph was detached, or that output never reaches the loss |
 | **live** | a nonzero gradient arrived | healthy |
 
 ```python
+from torchlingo.diagnostics import gradient_report
+
 logits = model(src, tgt[:, :-1])
 loss = criterion(logits.reshape(-1, logits.size(-1)), tgt[:, 1:].reshape(-1))
 
@@ -85,8 +87,8 @@ were never going to move."
 
 !!! tip "All live, and still not learning?"
     Then gradients are being computed and thrown away. The bug is in the optimizer, not
-    the model: check that `optimizer.step()` is actually called, and that the learning
-    rate is not zero.
+    the model: check that `optimizer.step()` is actually called, that the optimizer was
+    given every parameter, and that the learning rate is not zero.
 
 !!! warning "`gradient_report` consumes the graph"
     It calls `backward()` on the loss you hand it, so pass one you are not going to call
@@ -97,7 +99,7 @@ were never going to move."
 
 The defaults are smoke-detector settings, chosen to sit well clear of both the healthy
 and the broken case rather than to mark a precise boundary. On tutorial 6's task a
-working model reaches a train/validation gap of −0.167 and a memorizing one +1.084, so
+working model reaches a train/validation gap of −0.057 and a memorizing one +0.979, so
 `DEFAULT_MAX_GAP` of 0.30 separates them with room on both sides.
 
 Anything landing between the thresholds is worth looking at by hand. None of these
@@ -105,8 +107,9 @@ checks is proof: a model can pass all five and still be wrong.
 
 !!! note "A healthy model usually scores *better* on validation"
     Dropout is active during training and disabled during validation, so the expected
-    gap is slightly negative. `check_generalization` fires on the *sign* flipping and the
-    gap widening, not on any gap at all.
+    gap is slightly negative. `check_generalization` looks only at the last epoch's gap
+    and fails when it is above 0.30. A smaller positive gap passes, so plot both curves
+    and watch whether the gap is widening.
 
 ## API Reference
 
@@ -123,3 +126,5 @@ checks is proof: a model can pass all five and still be wrong.
         - check_generalization
         - check_contamination
         - check_eval_mode
+        - padding_report
+        - PaddingReport

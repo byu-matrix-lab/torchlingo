@@ -74,6 +74,9 @@ from torchlingo.inference_fast import translate_batch
         - greedy_decode
         - beam_search_decode
         - sample_decode
+        - attention_for_sequence
+        - BeamStep
+        - BeamCandidate
         - add_noise
         - translate_lines_to_file
         - DECODE_STRATEGIES
