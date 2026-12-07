@@ -163,8 +163,8 @@ class NotebookCase(unittest.TestCase):
         with colab_faked(self.drive):
             return run_cells(cells)
 
-    def results(self) -> dict:
-        return json.loads((self.out / "t9-results.json").read_text(encoding="utf-8"))
+    def results(self, run: str = "t9-spa_Latn-sample") -> dict:
+        return json.loads((self.out / f"{run}-results.json").read_text("utf-8"))
 
 
 class TestTheCurveAndTheCosts(NotebookCase):
@@ -175,8 +175,9 @@ class TestTheCurveAndTheCosts(NotebookCase):
         before_x, before_en = results["before"]["chrf"]
         after_x, after_en = results["curve"]["1000"]["chrf"]
         self.assertGreater(after_x, before_x, "fine-tuning raised chrF into Spanish")
-        self.assertEqual(len(results["before"]["third"]), 5)
-        self.assertEqual(len(results["third_after"]), 5)
+        third = results["third"]["fra_Latn"]
+        self.assertEqual(len(third["before"]), 5)
+        self.assertEqual(len(third["after"]), 5)
         self.assertIn("chrF into English, the direction not trained", printed)
         self.assertIn("After 100 steps at 3e-3", printed)
         self.assertIn("You expected: into English drops a little", printed)
@@ -185,7 +186,7 @@ class TestTheCurveAndTheCosts(NotebookCase):
     def test_one_run_resumed_through_the_three_budgets(self):
         self.run_notebook()
         state = torch.load(
-            self.out / "checkpoints" / "latest.pt",
+            self.out / "checkpoints" / "t9-spa_Latn-sample" / "latest.pt",
             map_location="cpu",
             weights_only=False,
         )["state"]
@@ -204,7 +205,30 @@ class TestTheCurveAndTheCosts(NotebookCase):
             "  1000", curve
         )  # the table still printed, from the saved results
 
+    def test_a_session_dropped_before_step_4_reads_the_fine_tuned_model(self):
+        self.run_notebook()
+        path = self.out / "t9-spa_Latn-sample-results.json"
+        results = self.results()
+        del results["third"]["fra_Latn"]["after"]
+        path.write_text(json.dumps(results), encoding="utf-8")
+        self.run_notebook()
+        # The stand-in translator marks a trained model's output with a star.
+        after = self.results()["third"]["fra_Latn"]["after"]
+        self.assertTrue(all(line.startswith("[fra_Latn*]") for line in after), after)
+
+    def test_another_third_language_is_read_without_training_again(self):
+        self.run_notebook()
+        curve = self.results()["curve"]
+        self.run_notebook({'THIRD = "fra_Latn"': 'THIRD = "deu_Latn"'})
+        results = self.results()
+        self.assertEqual(results["curve"], curve)
+        self.assertTrue(results["third"]["deu_Latn"]["before"][0].startswith("[deu_L"))
+        self.assertTrue(
+            results["third"]["deu_Latn"]["after"][0].startswith("[deu_Latn*]")
+        )
+
     def test_the_students_split_and_code(self):
+        self.run_notebook()  # the sample first, as a student trying it out would
         split = self.drive / "CS479" / "assignment8"
         split.mkdir(parents=True)
         data = pd.DataFrame(pairs(400), columns=["src", "tgt"])
@@ -223,6 +247,8 @@ class TestTheCurveAndTheCosts(NotebookCase):
         )
         self.assertEqual(len(namespace["test"]), 50)
         self.assertEqual(set(namespace["train"].tgt_code), {"deu_Latn"})
+        self.assertEqual(namespace["run"].state.global_step, 1000)  # its own run
+        self.assertIn("1000", self.results("t9-deu_Latn-assignment8")["curve"])
 
 
 class TestTheStops(NotebookCase):

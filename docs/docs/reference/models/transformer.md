@@ -136,6 +136,7 @@ loss = criterion(
 Use the library's decoders rather than writing the loop yourself:
 
 ```python
+import torch
 from torchlingo.inference import greedy_decode
 
 src = torch.tensor([src_vocab.encode("Good morning.", add_special_tokens=True)])
