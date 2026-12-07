@@ -144,10 +144,10 @@ class NMTDataset(Dataset):
         self.tgt_vocab = tgt_vocab
 
         if self.src_vocab is None:
-            self.src_vocab = SimpleVocab()
+            self.src_vocab = SimpleVocab(config=cfg)
             self.src_vocab.build_vocab(self.src_texts)
         if self.tgt_vocab is None:
-            self.tgt_vocab = SimpleVocab()
+            self.tgt_vocab = SimpleVocab(config=cfg)
             self.tgt_vocab.build_vocab(self.tgt_texts)
 
     def __len__(self) -> int:

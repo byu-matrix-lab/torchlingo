@@ -20,6 +20,7 @@ from Drive alone.
 
 import contextlib
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -643,6 +644,30 @@ class TestNoReverseModel(unittest.TestCase):
             list(notes["scores"]["to-x"]["beam"]), ["A14", "NLLB off the shelf", "A9"]
         )
         self.assertIn("none (no A13 reverse model)", self.printed)
+
+    def test_a_training_pair_sharing_a_test_translation_is_left_out(self):
+        """A8 keeps only the English sides apart, so a correct split can share a translation."""
+        train, test = read(self.a8_dir, "train.tsv"), read(self.a8_dir, "test.tsv")
+        shared = test.tgt.iloc[0]
+        train.loc[len(train)] = ["an English sentence of its own", shared]
+        with tempfile.TemporaryDirectory() as tmp:
+            drive = Path(tmp)
+            shutil.copytree(self.drive, drive, dirs_exist_ok=True)
+            a8_dir = drive / "CS479" / "assignment8"
+            train.to_csv(a8_dir / "train.tsv", sep="\t", index=False)
+            cells = cells_with(
+                lecture_14_cells(),
+                SETUP_CELL,
+                NLLB_CELL,
+                LANGUAGE_CELL,
+                BORROW_CELL,
+                EXERCISE_CELL,
+            )
+            _, printed = run(drive, cells)
+            combined = read(a8_dir, "train-a14.tsv")
+        self.assertIn(f"Left out 1 of {len(train):,} training pairs", printed)
+        self.assertNotIn(shared, set(combined.src) | set(combined.tgt))
+        self.assertEqual(len(combined), 2 * (len(train) - 1))
 
 
 if __name__ == "__main__":

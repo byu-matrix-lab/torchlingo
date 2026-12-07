@@ -531,6 +531,46 @@ class TestTrainModelIntegration(unittest.TestCase):
         )
         self.assertEqual(len(result.train_losses), 1)
 
+    def test_a_checkpoint_from_another_size_leaves_no_weights_behind(self):
+        """load_state_dict copies what fits before it raises, so "fresh" must undo that."""
+        from torchlingo.models import SimpleTransformer
+
+        def model(layers: int, fill: float | None = None) -> nn.Module:
+            torch.manual_seed(0)
+            built = SimpleTransformer(
+                src_vocab_size=12,
+                tgt_vocab_size=12,
+                d_model=8,
+                n_heads=2,
+                num_encoder_layers=layers,
+                num_decoder_layers=layers,
+                d_ff=16,
+            )
+            if fill is not None:
+                for parameter in built.parameters():
+                    nn.init.constant_(parameter, fill)
+            return built
+
+        TrainingCheckpointer("demo", checkpoint_dir=self.dir, verbose=False).save(
+            model(1, fill=9.0)
+        )
+        start, resumed = model(2), model(2)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            train_model(
+                resumed,
+                self._loader(),
+                num_epochs=1,
+                optimizer=optim.SGD(resumed.parameters(), lr=0.0),
+                checkpointer=TrainingCheckpointer(
+                    "demo", checkpoint_dir=self.dir, verbose=False
+                ),
+            )
+        self.assertIn("starting fresh", printed.getvalue())
+        after = {k: v.cpu() for k, v in resumed.state_dict().items()}
+        for name, value in start.state_dict().items():
+            self.assertTrue(torch.equal(after[name], value), name)
+
 
 class TestFirstLoggedLoss(unittest.TestCase):
     """The first "Train Loss" line is kept, so it can be set beside ln(V) later."""

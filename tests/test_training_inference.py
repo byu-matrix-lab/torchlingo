@@ -424,6 +424,27 @@ class TrainModelTests(unittest.TestCase):
         )
         self.assertEqual(calls["n"], 3)
 
+    def test_cosine_schedule_finishes_under_accumulation(self):
+        """The rate ends at its floor, a tenth of the peak, whatever the accumulation."""
+        src = torch.tensor([[2, 5, 3]] * 10, dtype=torch.long)
+        tgt = torch.tensor([[2, 8, 3]] * 10, dtype=torch.long)
+        loader = torch.utils.data.DataLoader(
+            torch.utils.data.TensorDataset(src, tgt), batch_size=1
+        )
+        for accumulation in (1, 4):
+            with self.subTest(accumulation=accumulation):
+                model = DummyTransformer()
+                opt = torch.optim.SGD(model.parameters(), lr=1.0)
+                train_model(
+                    model,
+                    train_loader=loader,
+                    num_epochs=3,
+                    optimizer=opt,
+                    accumulation_steps=accumulation,
+                    config=Config(scheduler_type="cosine", warmup_steps=1),
+                )
+                self.assertAlmostEqual(opt.param_groups[0]["lr"], 0.1, places=6)
+
     def test_accumulation_matches_large_batch_update(self):
         """accumulation_steps=k over k equal micro-batches gives the same
         parameter update as a single batch of k x the size (no padding)."""

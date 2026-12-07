@@ -28,7 +28,14 @@ from pathlib import Path
 from unittest import mock
 
 import pandas as pd
-from notebook_cells import COURSE, code_cells, colab_faked, run_cells, substitute
+from notebook_cells import (
+    COURSE,
+    cell_containing,
+    code_cells,
+    colab_faked,
+    run_cells,
+    substitute,
+)
 from test_a9_path import PIECE_MARK, toy_corpus
 from test_lecture_09_part_b import (
     A8_EPOCHS,
@@ -275,6 +282,16 @@ class TestLecture13(unittest.TestCase):
         with colab_faked(self.drive):
             ns, _ = run_cells(cells_with(lecture_13_cells(one_epoch=False), SETUP_CELL))
         self.assertEqual(ns["EPOCHS"], A8_EPOCHS, "A9 trained as many epochs as A8")
+
+    def test_the_default_step_limit_cannot_end_a_training_before_its_epochs(self):
+        """A8, A9 and A13 say how long to train in epochs; Config stops at 100,000 steps."""
+        self.assertGreaterEqual(self.ns["config"].num_steps, 10**9)
+        for stem in ("lecture-08a-a8-kickoff", "lecture-09-subword-tokenization"):
+            with self.subTest(stem=stem):
+                _, config_cell = cell_containing(
+                    code_cells(COURSE / f"{stem}.ipynb"), "config = Config("
+                )
+                self.assertIn("num_steps=10**9", config_cell)
 
     def test_without_a_prediction_it_stops(self):
         cells = cells_with(

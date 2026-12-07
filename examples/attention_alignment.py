@@ -214,11 +214,14 @@ def train_one(label: str, attention: bool, attn_type: str, loaders) -> tuple:
         # Twelve epochs on a 4,000-row toy task finishes in under a minute, so
         # nothing here is at risk of being lost. It checkpoints anyway, because
         # this file is an example and the habit is part of what it teaches --
-        # and because `label` gives each of the three configurations a distinct
-        # name, which is what makes checkpointing a loop safe at all.
+        # and because `label` gives each of the three configurations a folder of
+        # its own, which is what makes checkpointing a loop safe at all: in one
+        # folder, each would try to resume from the one before it.
         checkpointer=TrainingCheckpointer(
-            experiment_name=label.lower().replace(' ', '-'),
-            checkpoint_dir=get_default_config().checkpoint_dir / 'attention-alignment',
+            experiment_name=label,
+            checkpoint_dir=get_default_config().checkpoint_dir
+            / 'attention-alignment'
+            / label.lower().replace(' ', '-'),
             verbose=False,
         ),
     )

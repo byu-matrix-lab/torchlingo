@@ -12,6 +12,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from notebook_cells import COURSE, code_cells, run_cells, substitute
 
@@ -164,6 +165,19 @@ class TestHomework(unittest.TestCase):
         self.assertIn("BLEU", printed)
         self.assertIn("TER ", printed)
         self.assertIn("chrF rank", printed)
+        self.assertIn("(tokenize=13a)", printed)
+
+    def test_a_language_without_spaces_gets_a_bleu_that_means_something(self):
+        """The default BLEU gives these near-perfect translations 0."""
+        chinese = [f"我今天去学校学习中文，这是第{i}个句子。" for i in range(30)]
+        (self.dir / "a5.xx").write_text("\n".join(chinese) + "\n", encoding="utf-8")
+        with (
+            self.in_dir(),
+            mock.patch(f"{__name__}.mt", lambda r: r.replace("今天", "昨天")),
+        ):
+            namespace, printed = run_cells(self.homework_cells())
+        self.assertIn("(tokenize=flores200)", printed)
+        self.assertGreater(namespace["b"].score, 30)
 
     def test_no_score_prints_before_the_ranking(self):
         """The finding this notebook was reordered for: rank first, then see the numbers."""
