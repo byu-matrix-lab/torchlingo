@@ -55,7 +55,7 @@
   },
   "caveats": [
     "Two sessions, each on one T4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.",
-    "Only the T4 is measured. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for the account used, offering an upgrade to Google AI Ultra.",
+    "Only the T4 is measured. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units; with 100 units bought, the L4, A100 and G4 could be selected, but none was allocated in minutes of waiting.",
     "Twenty batches at worst-case length show speed and memory, not a whole run: whether float16 stays free of NaN through a full A8 training is not measured here.",
     "Every sentence at the length is the worst case. Real batches are shorter, and A8's length bucketing makes most of them much shorter, so a real epoch runs faster than these times suggest.",
     "Random token ids, not text: the losses show the runs are finite, not that they learn."
