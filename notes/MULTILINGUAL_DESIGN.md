@@ -1,4 +1,29 @@
-# Multilingual Training Analysis and Recommendations
+# Design plan: a multilingual framework for TorchLingo
+
+**A proposal to consider, not documentation.** It was published on the docs site as
+`MULTILINGUAL_ANALYSIS` until December 2026, where it read as a description of the library. Task
+#418 is the decision whether to build the rest.
+
+**Where it stands, checked against the code on 2026-12-07:**
+
+| | status |
+|---|---|
+| Phase 1: several target languages, by tag | **Built**, in `preprocessing/multilingual_helpers.py`. The default tags are its `DEFAULT_LANGUAGE_TAGS`, not the `Config` field proposed here |
+| Phase 2: tags in the vocabulary | **Built**, except inside `SimpleVocab.build_vocab()`: call `ensure_language_tags_in_vocab()` after it, or pass `user_defined_symbols` to `train_sentencepiece()` |
+| Phase 3: `LanguageRegistry`, `MultilingualVocab`, `MultilingualNMTDataset`, `translate_multilingual()` | **Not built.** None of the four names exists |
+
+**Weigh before building Phase 3:**
+
+- **Task #336 proposes the opposite:** cutting the multilingual pipeline from the public API, because
+  no course notebook calls it. Decide the two together.
+- **A14 teaches multilingual training another way,** by fine-tuning NLLB with language-code columns
+  that the student writes. A library answer built on `<2xx>` tags would sit beside it as a second
+  mechanism for the same idea (`reports/architecture-review.md`).
+- **The sketch of `MultilingualNMTDataset` below does not run as written:** it reads `self.cfg`
+  before `super().__init__()` has set anything.
+
+The rest is the plan as it was written, before Phase 1 was built. Its "Current State" describes the
+library of that time.
 
 ## Current State
 
@@ -6,11 +31,11 @@
 
 The codebase has **basic multilingual support** for bidirectional EN↔X translation:
 
-1. **Language Tag Utilities** ([preprocessing/multilingual.py](reference/preprocessing/multilingual.md))
+1. **Language Tag Utilities** (`src/torchlingo/preprocessing/multilingual.py`)
    - `add_language_tags()`: Prepends language tags to source sentences
    - `preprocess_multilingual()`: Creates bidirectional training data (EN→X and X→EN)
 
-2. **Config Support** ([config.py](reference/config.md))
+2. **Config Support** (`src/torchlingo/config.py`)
    - `lang_tag_en_to_x`: Default `"<2X>"` for EN→target language
    - `lang_tag_x_to_en`: Default `"<2E>"` for target→EN language
 
@@ -432,11 +457,7 @@ For any multilingual implementation, tests should cover:
 
 ## References
 
-- **mBART**: Uses `<2XX>` tokens for target language
-- **M2M-100**: Many-to-many translation with language tokens
-- **NLLB**: No Language Left Behind approach
-- **Original Transformer Paper**: Mentions language embeddings
-
----
-
-**Recommendation**: Start with **Phase 1** for immediate multilingual support, then implement **Phase 3** for a production-ready solution.
+- **Johnson et al., 2017**, Google's multilingual NMT system: the source of the `<2xx>` target-language
+  token
+- **M2M-100** (Fan et al., 2020): many-to-many translation with language tokens
+- **NLLB** (NLLB Team, 2022): No Language Left Behind

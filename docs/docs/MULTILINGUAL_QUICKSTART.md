@@ -321,24 +321,9 @@ data_sources = {'es': path1, 'fr': path2, 'de': path3}
 multilingual_df = create_multilingual_dataset(data_sources)
 ```
 
-## What's Next
-
-See [`MULTILINGUAL_ANALYSIS.md`](MULTILINGUAL_ANALYSIS.md) for:
-- Phase 2: Advanced vocabulary integration
-- Phase 3: Full framework with LanguageRegistry
-- Many-to-many translation support
-- Production-ready architecture
-
 ## References
 
-- **mBART paper**: Lewis et al., 2020 - Uses `<2XX>` language tags
-- **M2M-100**: Fan et al., 2020 - Many-to-many translation
-- **NLLB**: FAIR et al., 2022 - No Language Left Behind
-
----
-
-**Status**: ✅ Phase 1 Complete - Ready for production use
-
-**Tests**: ✅ 18/18 passing
-
-**Documentation**: ✅ Complete with examples
+- **Johnson et al., 2017**, *Google's Multilingual Neural Machine Translation System*: the source
+  of the `<2xx>` language tag
+- **M2M-100** (Fan et al., 2020): many-to-many translation
+- **NLLB** (NLLB Team, 2022): No Language Left Behind
