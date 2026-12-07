@@ -688,7 +688,7 @@ _T4_DTYPE = re.compile(
     r"^is_bf16_supported\(\): (?P<bf16>True|False);\s+use_amp picks torch\.(?P<dtype>\w+)$"
 )
 _T4_ROW = re.compile(
-    r"^(?P<label>A\d+): (?P<vocab>[\d,]+) (?P<unit>words|pieces), len (?P<length>\d+)\s+"
+    r"^(?P<label>A\d+|[\d.]+M): (?P<vocab>[\d,]+) (?P<unit>words|pieces), len (?P<length>\d+)\s+"
     r"(?P<mode>32-bit|use_amp)\s+(?:peak\s+(?P<peak>[\d.]+) GiB\s+(?P<ms>\d+) ms/batch\s+"
     r"loss (?P<loss>[\d.]+)|OUT OF MEMORY)$"
 )
@@ -921,11 +921,86 @@ def render_colab_t4(doc: dict) -> str:
         peak = "OOM" if n["peak"] is None else f"{n['peak']:.2f}"
         out.append(f"| {n['length']} | {peak} | {fits(n['peak'])} |")
 
+    # Q5 and Q6: the second session, which added the largest configurations
+    second = doc["second_session"]
+    again = parse_t4_probe_output(second["raw_output"])
+    repeated: dict[str, dict[str, dict]] = {}
+    for row in again["rows"]:
+        repeated.setdefault(row["label"], {})[row["mode"]] = row
+    largest_rows = {k: v for k, v in repeated.items() if k not in by_label}
+    rescued = [
+        k
+        for k, v in largest_rows.items()
+        if v["32-bit"]["peak"] is None and v["use_amp"]["peak"] is not None
+    ]
+    amp_fits = all(v["use_amp"]["peak"] is not None for v in largest_rows.values())
+    out += [
+        "",
+        "## Does the largest vocabulary and length fit a T4 with `use_amp=True`?",
+        "",
+        (
+            f"**{'Yes' if amp_fits else 'Not every model'}.**"
+            + (
+                f" The {' and '.join(rescued)} model runs out of memory in 32-bit and fits "
+                "with `use_amp`."
+                if rescued
+                else ""
+            )
+        ),
+        "",
+        "| model | vocabulary | length | 32-bit GiB | `use_amp` GiB | 32-bit ms/batch | `use_amp` ms/batch |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for label, modes in largest_rows.items():
+        a, b = modes["32-bit"], modes["use_amp"]
+        peaks = ["OOM" if r["peak"] is None else f"{r['peak']:.2f}" for r in (a, b)]
+        times = ["" if r["ms"] is None else f"{r['ms']:,}" for r in (a, b)]
+        out.append(
+            f"| {label} | {a['vocab']:,} {a['unit']} | {a['length']} | "
+            f"{' | '.join(peaks + times)} |"
+        )
+    out += [
+        "",
+        f"{second['models']}. Probe: {second['source']}. Measured by {second['measured_by']}.",
+        "",
+        "## Do the times repeat from session to session?",
+        "",
+    ]
+    ratios = [
+        repeated[label][mode]["ms"] / row["ms"]
+        for label, modes in by_label.items()
+        for mode, row in modes.items()
+    ]
+    same_peaks = again["nllb"] == nllb and all(
+        repeated[label][mode]["peak"] == row["peak"]
+        for label, modes in by_label.items()
+        for mode, row in modes.items()
+    )
+    out += [
+        (
+            f"**Not closely.** The second session took {min(ratios):.2f} to "
+            f"{max(ratios):.2f} times as long a batch as the first, on the same kind of GPU; "
+            f"every peak was {'identical' if same_peaks else 'not identical'}. The speed-up "
+            "from `use_amp` is a ratio within one session:"
+        ),
+        "",
+        "| assignment | first session | second session |",
+        "|---|---|---|",
+    ]
+    for label in by_label:
+        modes = repeated[label]
+        out.append(
+            f"| {label} | {speedups[label]:.1f}x | "
+            f"{modes['32-bit']['ms'] / modes['use_amp']['ms']:.1f}x |"
+        )
+
     out += ["", "## Caveats", ""]
     for caveat in doc["caveats"]:
         out.append(f"- {caveat.strip()}")
-    out += ["", "## Raw output", "", "```"]
+    out += ["", "## Raw output", "", "First session:", "", "```"]
     out += [line.rstrip() for line in doc["raw_output"]]
+    out += ["```", "", "Second session:", "", "```"]
+    out += [line.rstrip() for line in second["raw_output"]]
     out += ["```", ""]
     return "\n".join(out)
 
