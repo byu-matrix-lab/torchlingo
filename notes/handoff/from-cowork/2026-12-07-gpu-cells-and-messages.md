@@ -20,7 +20,7 @@ otherwise.
 - **Lecture 3,** slides 34 and 35: the same cells (`_v5`, a candidate).
 - **Lecture 7,** slide 42: "roughly twice as long as an A100", not one and a half times (`_v5`).
 - **Lecture 8b,** slide 29: "on the GPU Colab gives you", not "the GPU you pick" (`_v6`).
-- These decks are promoted and released when Eric says so.
+- All three are promoted and released (Eric, Dec 7).
 
 ## 3. The check against your section 6
 
@@ -43,7 +43,6 @@ otherwise.
 
 ## Tasks moved
 
-- **Closed here:** the T4 and L4 cells; the wording in section 5; the check in section 6.
+- **Closed here:** the T4 and L4 cells, with the three decks released; the wording in section 5; the check in section 6.
 - **Open here:**
-  - sending the messages (Eric);
-  - promoting the three decks (Eric).
+  - sending the messages (Eric).
