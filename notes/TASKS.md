@@ -80,7 +80,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #292 | **P4** | Decisions and named ingredients in the lectures already run | **L5** | Open — stopping cells: Lecture 5 (predict *c*), A8 (predict the duplicate share, then print the most repeated), A9's Part B (the choice its markdown promises), A11 (will COMET confirm A9's BLEU verdict?); name gradient clipping, dropout and the learning rate in Lectures 7, 8a and 9; and Lecture 8c's student code is tensor plumbing, where a `which_head` exercise would be about translation |
 | #247 | **P4** | The A8 kickoff's cap and dedupe become the student's | **L8a** | Open — the roadmap's one notebook rated **high** |
 | #248 | **P4** | Does "about 35 epochs" hold for a student with 30K pairs? | **L8a** | Open — **measured Dec 4**: A8's recipe (words, 56M at this vocabulary 76.7M, scaled) on 30,000 pairs stopped itself at epoch 30 of 35, best epoch 23, BLEU 8.96 (`torchlingo-private/data/lecture05-claims/a8-recipe-30000/result.json`; at 10,000 pairs, best epoch 32). So 35 epochs are enough. Left: write it into `notes/reports/` and have the next A8 handout follow it |
-| #170 | **P4** | Mixed precision for A9's runs, if a Colab GPU shows it pays | **L9** | Open — on a T4, measured Dec 4 and 7: about 3x faster, and the notebooks and `setup()` advise it there; left, an A100, L4 and G4, which Colab lets Eric select since Dec 7 but has not allocated, and a full run in float16 (see below) |
+| #170 | **P4** | Mixed precision for A9's runs, if a Colab GPU shows it pays | **L9** | Open — on a T4, measured Dec 4 and 7: about 3x faster, and the notebooks and `setup()` advise it there; on an L4, measured Dec 7, about 2x; left, an A100 and G4, which Colab lets Eric select but has not allocated, and a full run in float16 (see below) |
 | #304 | **P4** | A12's question 3 answerable without opening `nearest-10.tsv` | **L12** | Open — Coulson, Oct 30: the file is hard to read. Its rows are aligned (checked Nov 3), but it is long format, ten rows per test sentence, pandas quotes any field with a quote, tab or line break, and `read_lines` keeps line-break characters such as U+2028 inside a sentence, which a viewer shows as new rows. Add a cell that prints the sentences the nearest examples changed, each with its reference, both translations and its ten examples. No change this term (Eric, Nov 3) |
 | #305 | **P4** | A12's question 7 judgeable by a student who does not speak the language | **L12** | Open — Coulson, Oct 30: a student cannot tell whether a pronoun or term was settled in a language they do not read. Give it what A13's question 6 has (Google Translate's English of each output), or mark which words of the reference each of `hyp_5`, `hyp_placebo` and `hyp_before` shares. The question's wording on the Learning Suite page is Cowork's. No change this term (Eric, Nov 3) |
 | #306 | **P4** | A13 runs for a student whose A9 left no `a9-settings.json` or `best-a9/` | **L13** | Open — Coulson, Oct 30: students may hold only `spm.*`, `test.src`, `test.tgt`, `test.tsv` and `test-a9.hyp`. The A9 notebook served from Oct 7 writes every file A13's `course_dir` needs, so this hits copies older than that or A9 done outside the notebook. Let the student type `no_spaces` and `max_decode_length` from their A9 write-up, as A13 already allows for the epoch count, and decide what A13 compares against with no `best-a9/` (greedy `test-a9.hyp` only, no beam row). Better still, A9's notebook says in its markdown that A13 and A14 read these files. Task #308 is the general fix; this is its first case. No change this term (Eric, Nov 3) |
@@ -228,13 +228,15 @@ checkpoints have saved since 0.2.4. **Measured on a Colab T4 the same day**
 stands. Not yet measured: the A100 (bfloat16) gain, and a full A8 run in float16 to convergence
 (no NaN), which the 20-batch probe does not show.
 
-**Dec 7: Eric asked for the other GPUs, and Colab has not allocated one.** He bought 100 compute
-units, which made the L4, A100 and G4 selectable (not the H100), but each sat at "Allocating
-runtime". The units expire 90 days after purchase, about Mar 7, 2027, so try again before then, at
-a quieter hour: the notebooks `torchlingo-l4-probe-2026-12-07.ipynb`, `-a100-` and `-g4-` in his
-Drive hold the cell, which runs `scripts/colab_t4_probe.py` and then releases the GPU. Cowork's
-"Which GPU to Use" page and Lecture 3 have cells waiting for the L4, the G4 and the A100 with
-`use_amp`.
+**Dec 7: Eric asked for the other GPUs. The L4 is measured (same report); the A100 and G4 are
+not.** The purchase of 100 compute units made the L4, A100 and G4 selectable (not the H100), but
+each request waits at "Allocating runtime" for minutes, and Colab may substitute: the L4 came from
+a request for an A100. The units expire 90 days after purchase, about Mar 7, 2027, so try again
+before then, at a quieter hour: `torchlingo-a100-retry-2026-12-07.ipynb` and
+`torchlingo-g4-probe-2026-12-07.ipynb` in Eric's Drive hold the cell, which runs
+`scripts/colab_t4_probe.py` and then releases the GPU. Add the output to `other_gpus` in
+`colab-t4.json`, which renders its section. Cowork's "Which GPU to Use" page and Lecture 3 have
+cells waiting for the G4, and for the A100 with `use_amp`.
 
 **Relabelled from L8a to L9.** Changing the kickoff the night before Lecture 8a would reach every
 student through the badge untested on a GPU. And bfloat16 shifts the numbers slightly, so A8 and

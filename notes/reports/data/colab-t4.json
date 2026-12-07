@@ -53,9 +53,34 @@
       "done"
     ]
   },
+  "other_gpus": [
+    {
+      "name": "L4",
+      "source": "commit fca09e0 of the probe, installing TorchLingo from course at 9fce557, as in the T4's second session",
+      "measured_by": "the repository session, driving Colab in Eric's browser, 2026-12-07, after an A100 was requested and Colab substituted an L4; the notebook, with its output, is torchlingo-l4-results-2026-12-07.ipynb in Eric's Drive",
+      "nllb_note": "The L4 runs NLLB under bfloat16 autocast, as fine_tune does there, and the T4 in float32; neither is a setting the student chooses",
+      "raw_output": [
+        "NVIDIA L4, capability (8, 9), 22.0 GiB (21.8 free); torch 2.14.1+cu130",
+        "is_bf16_supported(): True;  use_amp picks torch.bfloat16",
+        "A8: 50,000 words, len 102  32-bit    peak  9.75 GiB     475 ms/batch  loss 10.829",
+        "A8: 50,000 words, len 102  use_amp   peak  7.86 GiB     211 ms/batch  loss 10.830",
+        "A9: 8,000 pieces, len 180  32-bit    peak  8.46 GiB     615 ms/batch  loss 9.048",
+        "A9: 8,000 pieces, len 180  use_amp   peak  5.76 GiB     254 ms/batch  loss 9.046",
+        "resume 32-bit -> use_amp: OK, epoch 2 loss 9.045",
+        "A14 NLLB batch 16, len 60: peak 6.77 GiB",
+        "A14 NLLB batch 16, len 100: peak 8.94 GiB",
+        "A14 NLLB batch 16, len 140: peak 11.15 GiB",
+        "11.7M: 50,000 words, len 180  use_amp   peak  9.04 GiB     174 ms/batch  loss 10.825",
+        "11.7M: 50,000 words, len 180  32-bit    peak 10.79 GiB     302 ms/batch  loss 10.825",
+        "56.4M: 50,000 words, len 180  use_amp   peak 12.79 GiB     381 ms/batch  loss 10.830",
+        "56.4M: 50,000 words, len 180  32-bit    peak 16.35 GiB     873 ms/batch  loss 10.830",
+        "done"
+      ]
+    }
+  ],
   "caveats": [
-    "Two sessions, each on one T4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.",
-    "Only the T4 is measured. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units; with 100 units bought, the L4, A100 and G4 could be selected, but none was allocated in minutes of waiting.",
+    "Two sessions, each on one T4, and one on an L4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.",
+    "The A100 and G4 are not measured with this probe. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units. With 100 units bought, the L4, A100 and G4 could be selected, but a request for an L4 ended in \"No backend with GPU available\" and a request for an A100 was given an L4, each after several minutes.",
     "Twenty batches at worst-case length show speed and memory, not a whole run: whether float16 stays free of NaN through a full A8 training is not measured here.",
     "Every sentence at the length is the worst case. Real batches are shorter, and A8's length bucketing makes most of them much shorter, so a real epoch runs faster than these times suggest.",
     "Random token ids, not text: the losses show the runs are finite, not that they learn."

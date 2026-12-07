@@ -65,10 +65,31 @@ Against the A100 (last column; [colab-memory.md](colab-memory.md), Coulson's Sep
 | A8 | 2.9x | 2.9x |
 | A9 | 3.0x | 3.5x |
 
+## How does Colab's L4 compare with the T4?
+
+**With `use_amp`, the L4 is 1.6x to 1.8x as fast as the T4; in 32-bit, 2.3x to 2.5x.** `use_amp` picked bfloat16, and made the L4 itself 1.7x to 2.4x as fast as its own 32-bit. Every configuration fit its 22.0 GiB (21.8 free).
+
+| model | vocabulary | length | 32-bit GiB | `use_amp` GiB | L4 32-bit ms/batch | L4 `use_amp` ms/batch | T4 32-bit ms/batch | T4 `use_amp` ms/batch |
+|---|---|---|---|---|---|---|---|---|
+| A8 | 50,000 words | 102 | 9.75 | 7.86 | 475 | 211 | 1,111 | 382 |
+| A9 | 8,000 pieces | 180 | 8.46 | 5.76 | 615 | 254 | 1,559 | 450 |
+| 11.7M | 50,000 words | 180 | 10.79 | 9.04 | 302 | 174 | 696 | 285 |
+| 56.4M | 50,000 words | 180 | 16.35 | 12.79 | 873 | 381 | OOM | 671 |
+
+A14's NLLB fine-tuning, at the same batch size on both:
+
+| tokens | L4 GiB | T4 GiB |
+|---|---|---|
+| 60 | 6.77 | 6.61 |
+| 100 | 8.94 | 9.27 |
+| 140 | 11.15 | 12.05 |
+
+The L4 runs NLLB under bfloat16 autocast, as fine_tune does there, and the T4 in float32; neither is a setting the student chooses. PyTorch 2.14.1+cu130. Probe: commit fca09e0 of the probe, installing TorchLingo from course at 9fce557, as in the T4's second session. Measured by the repository session, driving Colab in Eric's browser, 2026-12-07, after an A100 was requested and Colab substituted an L4; the notebook, with its output, is torchlingo-l4-results-2026-12-07.ipynb in Eric's Drive.
+
 ## Caveats
 
-- Two sessions, each on one T4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.
-- Only the T4 is measured. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units; with 100 units bought, the L4, A100 and G4 could be selected, but none was allocated in minutes of waiting.
+- Two sessions, each on one T4, and one on an L4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.
+- The A100 and G4 are not measured with this probe. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for an account with no compute units. With 100 units bought, the L4, A100 and G4 could be selected, but a request for an L4 ended in "No backend with GPU available" and a request for an A100 was given an L4, each after several minutes.
 - Twenty batches at worst-case length show speed and memory, not a whole run: whether float16 stays free of NaN through a full A8 training is not measured here.
 - Every sentence at the length is the worst case. Real batches are shorter, and A8's length bucketing makes most of them much shorter, so a real epoch runs faster than these times suggest.
 - Random token ids, not text: the losses show the runs are finite, not that they learn.
@@ -108,5 +129,25 @@ A14 NLLB batch 16, len 140: peak 12.05 GiB
 11.7M: 50,000 words, len 180  32-bit    peak 10.79 GiB     696 ms/batch  loss 10.825
 56.4M: 50,000 words, len 180  use_amp   peak 12.79 GiB     671 ms/batch  loss 10.830
 56.4M: 50,000 words, len 180  32-bit    OUT OF MEMORY
+done
+```
+
+L4:
+
+```
+NVIDIA L4, capability (8, 9), 22.0 GiB (21.8 free); torch 2.14.1+cu130
+is_bf16_supported(): True;  use_amp picks torch.bfloat16
+A8: 50,000 words, len 102  32-bit    peak  9.75 GiB     475 ms/batch  loss 10.829
+A8: 50,000 words, len 102  use_amp   peak  7.86 GiB     211 ms/batch  loss 10.830
+A9: 8,000 pieces, len 180  32-bit    peak  8.46 GiB     615 ms/batch  loss 9.048
+A9: 8,000 pieces, len 180  use_amp   peak  5.76 GiB     254 ms/batch  loss 9.046
+resume 32-bit -> use_amp: OK, epoch 2 loss 9.045
+A14 NLLB batch 16, len 60: peak 6.77 GiB
+A14 NLLB batch 16, len 100: peak 8.94 GiB
+A14 NLLB batch 16, len 140: peak 11.15 GiB
+11.7M: 50,000 words, len 180  use_amp   peak  9.04 GiB     174 ms/batch  loss 10.825
+11.7M: 50,000 words, len 180  32-bit    peak 10.79 GiB     302 ms/batch  loss 10.825
+56.4M: 50,000 words, len 180  use_amp   peak 12.79 GiB     381 ms/batch  loss 10.830
+56.4M: 50,000 words, len 180  32-bit    peak 16.35 GiB     873 ms/batch  loss 10.830
 done
 ```

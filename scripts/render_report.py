@@ -764,6 +764,111 @@ def parse_t4_probe_output(lines: list[str]) -> dict:
     return out
 
 
+def _render_gpu_against_t4(
+    gpu: dict, t4: dict[str, dict[str, dict]], t4_nllb: list[dict]
+) -> list[str]:
+    """Build the section comparing one more Colab GPU with the T4.
+
+    Args:
+        gpu (dict): One entry of ``other_gpus``: ``name``, ``source``, ``measured_by`` and
+            the probe's ``raw_output``.
+        t4 (dict[str, dict[str, dict]]): The T4's rows from the same probe, by label and mode.
+        t4_nllb (list[dict]): The T4's NLLB rows.
+
+    Returns:
+        list[str]: The section's lines, opening with a blank one.
+
+    Raises:
+        ValueError: If the output came from another GPU than ``name``, which Colab can
+            substitute, or lacks a configuration the T4 ran.
+    """
+    run = parse_t4_probe_output(gpu["raw_output"])
+    head, name = run["header"], gpu["name"]
+    if name not in head["gpu"].replace("-", " ").split():
+        raise ValueError(f"{name}'s output came from a {head['gpu']}")
+    rows: dict[str, dict[str, dict]] = {}
+    for row in run["rows"]:
+        rows.setdefault(row["label"], {})[row["mode"]] = row
+    if {k: set(v) for k, v in rows.items()} != {k: set(v) for k, v in t4.items()}:
+        raise ValueError(f"{name} and the T4 did not run the same configurations")
+
+    def span(values: list[float]) -> str:
+        lo, hi = f"{min(values):.1f}", f"{max(values):.1f}"
+        return f"{lo}x" if lo == hi else f"{lo}x to {hi}x"
+
+    def cell(value: float | None, spec: str) -> str:
+        return "OOM" if value is None else format(value, spec)
+
+    amp_gain = [
+        m["32-bit"]["ms"] / m["use_amp"]["ms"]
+        for m in rows.values()
+        if m["32-bit"]["ms"] and m["use_amp"]["ms"]
+    ]
+    over_t4 = {
+        mode: [
+            t4[k][mode]["ms"] / m[mode]["ms"]
+            for k, m in rows.items()
+            if t4[k][mode]["ms"] and m[mode]["ms"]
+        ]
+        for mode in ("32-bit", "use_amp")
+    }
+    everything_fits = all(
+        r["peak"] is not None for m in rows.values() for r in m.values()
+    ) and all(n["peak"] is not None for n in run["nllb"])
+    out = [
+        "",
+        f"## How does Colab's {name} compare with the T4?",
+        "",
+        (
+            f"**With `use_amp`, the {name} is {span(over_t4['use_amp'])} as fast as the T4; in "
+            f"32-bit, {span(over_t4['32-bit'])}.** `use_amp` picked {run['amp_dtype']}, and made "
+            f"the {name} itself {span(amp_gain)} as fast as its own 32-bit. "
+            + (
+                "Every configuration fit"
+                if everything_fits
+                else "Not every configuration fit"
+            )
+            + f" its {head['total']} GiB ({head['free']} free)."
+        ),
+        "",
+        (
+            f"| model | vocabulary | length | 32-bit GiB | `use_amp` GiB | {name} 32-bit "
+            f"ms/batch | {name} `use_amp` ms/batch | T4 32-bit ms/batch | T4 `use_amp` "
+            "ms/batch |"
+        ),
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for label, modes in rows.items():
+        a, b = modes["32-bit"], modes["use_amp"]
+        peaks = [cell(r["peak"], ".2f") for r in (a, b)]
+        on_t4 = t4[label]
+        times = [cell(r["ms"], ",") for r in (a, b, on_t4["32-bit"], on_t4["use_amp"])]
+        out.append(
+            f"| {label} | {a['vocab']:,} {a['unit']} | {a['length']} | "
+            f"{' | '.join(peaks + times)} |"
+        )
+    out += [
+        "",
+        "A14's NLLB fine-tuning, at the same batch size on both:",
+        "",
+        f"| tokens | {name} GiB | T4 GiB |",
+        "|---|---|---|",
+    ]
+    for mine, theirs in zip(run["nllb"], t4_nllb, strict=True):
+        out.append(
+            f"| {mine['length']} | {cell(mine['peak'], '.2f')} | "
+            f"{cell(theirs['peak'], '.2f')} |"
+        )
+    out += [
+        "",
+        (
+            f"{gpu['nllb_note']}. PyTorch {head['torch']}. Probe: {gpu['source']}. Measured by "
+            f"{gpu['measured_by']}."
+        ),
+    ]
+    return out
+
+
 def render_colab_t4(doc: dict) -> str:
     """Build the report on A8, A9 and A14 on a Colab T4 (Task #170, PR #446).
 
@@ -994,6 +1099,11 @@ def render_colab_t4(doc: dict) -> str:
             f"{modes['32-bit']['ms'] / modes['use_amp']['ms']:.1f}x |"
         )
 
+    # Q7: Colab's other GPUs, each against the T4's second session, which ran the same probe
+    others = doc["other_gpus"]
+    for gpu in others:
+        out += _render_gpu_against_t4(gpu, repeated, again["nllb"])
+
     out += ["", "## Caveats", ""]
     for caveat in doc["caveats"]:
         out.append(f"- {caveat.strip()}")
@@ -1001,6 +1111,9 @@ def render_colab_t4(doc: dict) -> str:
     out += [line.rstrip() for line in doc["raw_output"]]
     out += ["```", "", "Second session:", "", "```"]
     out += [line.rstrip() for line in second["raw_output"]]
+    for gpu in others:
+        out += ["```", "", f"{gpu['name']}:", "", "```"]
+        out += [line.rstrip() for line in gpu["raw_output"]]
     out += ["```", ""]
     return "\n".join(out)
 
