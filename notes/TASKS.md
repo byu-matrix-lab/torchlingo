@@ -34,7 +34,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 
 | | P | Task | Critical for | State |
 |---|---|---|---|---|
-| #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. **Eric decides which TorchLingo the paper reports** (results, options and a recommendation in the details below), then the section is written (Task #399). Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
+| #396 | **P2** | Comparison study, RQ3: what each tool says when something goes wrong | **lib** | Open — P2, not P1 (Eric, Nov 30): Dec 18 is an aim, not a dated promise, so Tasks #396 to #401 stay off the session list. **Back to the paper, Tasks #396 to #401, after Dec 11** (Eric, Dec 7). Left here: write the section (Task #399) from the results below. Paper aimed at Dec 18 (Eric, Nov 27); its work is in `torchlingo-private/papers/` |
 | #397 | **P2** | Comparison study, RQ4: same model, same data, on BYU RC | **lib** | **Course language running since Dec 4** (arrays 16064108 rows 0, 2 and 4, and 16064589 rows 1, 3 and 5; `torchlingo-private/hpc/manifests/rq4.txt`): English–German 100,000 pairs, both tools, three seeds, matched as `experiments/rq4_joey.py` documents (noam, the one schedule both share; scaled embeddings; untied). Left: collect; add IWSLT14 de-en rows (data from HF `may-ohta/iwslt14`, staged to the cluster); COMET on the saved `test.hyp` files; install time and GPU-hours for the time comparison |
 | #398 | **P2** | Comparison study: wire the results into the paper | **lib** | Open — `tools/compute.py` from `results/raw/` to `results/results.json`, macros and tables through reportkit's `gen`, a claim registered for every comparative, and the `PYTHONHASHSEED` determinism test |
 | #399 | **P2** | Comparison study: write the paper | **lib** | Open — one section per research question, review build, 8 pages, anonymized. Aim Dec 18 |
@@ -46,7 +46,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #293 | **P3** | Should tutorials 1 to 8 have stopping cells? | **hyg** | Open — none has a prediction, decision or TODO. Eric decides; candidates from the review: tutorial 1's ids, tutorial 2's ship decision, tutorial 3's rebuild prediction, tutorial 4's alignment accuracy, tutorial 6's which check catches the broken corpus |
 | #294 | **P3** | Small duplications across notebooks | **lib** | Open — the tiny phrase model in Lecture 7 and tutorials 3 and 8; per-head capture in 8b and input hooks in 8c (F10); tutorial 7 rebuilds a model by hand where `load_model` works; tutorial 6 repeats one `train_model` call four times. The rest of `NOTEBOOK_LIBRARY_REVIEW.md`, F10 to F17, is here too |
 | #82 | **P3** | Add an on-target language check to `torchlingo.diagnostics` | **lib** | Open |
-| #167 | **P3** | Prune merged branches and stale worktrees | **hyg** | Open — three merged branches on `origin` can go once Eric agrees; the rest need a person or a read (details) |
+| #167 | **P3** | Prune merged branches and stale worktrees | **hyg** | Open — each one left needs a person or a read (details) |
 | #108 | **P3** | Nothing releases the device allocator's cache | **lib** | Open — **demoted**: length, not cache, is the driver |
 | #9 | **P3** | `pre-commit install` (still not installed) | **hyg** | Open |
 | #15 | **P3** | Migrate history-blind `DummyTransformer` tests | **lib** | Open |
@@ -130,9 +130,9 @@ Not in scope, and Eric's call if it is wanted: letting `promote_course.sh` skip 
 `main`'s full CI for a PR that changes only notebook markdown. That relaxes the gate that keeps
 `course` from moving to a red commit; it waited about five minutes a promotion on Dec 4.
 
-### #396 Comparison study, RQ3: the decision, and what the results say
+### #396 Comparison study, RQ3: what the results say, for the section
 
-**Eric decides**; talked through with him on Dec 4. RQ3 trains a small
+RQ3 trains a small
 model on a toy reversal task, once healthy and once with each of five planted failures, and
 classifies each tool's response: stops, warns or silent, and whether the message names the cause.
 Results in the paper's `results/raw/rq3_failures.json`, under `torchlingo-private/papers/`:
@@ -153,16 +153,14 @@ What it says:
 - TorchLingo's one stop gives the most useful message in the table: both files and their line counts.
 - Neither tool notices misaligned data, the failure a student is least likely to spot alone.
 
-**The decision: which TorchLingo the paper reports.** The fix changes no response label; it
-changes BLEU, which is how a reader tells a failure from a success. As shipped, the healthy
-control (4.09) scores about what the broken runs do (6.21, 3.65), so the table cannot show
-anything going wrong. Scaled, failures stand out: misalignment 0 against a control of 56.54, and
-contamination's 69.58 is suspiciously high.
+**The paper reports TorchLingo at its latest and best** (Eric, Dec 7): the current version, with
+`embedding_init="scaled"`. So the scaled column is the paper's TorchLingo. If Task #395 or Task #419
+lands before the paper is submitted, rerun RQ3 on that version. The fix changes no response label; it
+changes BLEU, which is how a reader tells a failure from a success. Scaled, failures stand out:
+misalignment 0 against a control of 56.54, and contamination's 69.58 is suspiciously high.
 
-**Recommended:** report scaled as the paper's TorchLingo, stated as `embedding_init="scaled"`,
-an option available now and the default after the term. Put the as-shipped column in an appendix
-with one sentence: this experiment's healthy control is what found the embedding defect. The
-alternatives are as shipped alone (true to today's default, unreadable table) or both side by side.
+**Suggested:** put the as-shipped column in an appendix, with one sentence: this experiment's healthy
+control is what found the embedding defect.
 
 Caveats for the write-up:
 
@@ -171,7 +169,7 @@ Caveats for the write-up:
 - **PR #429's 77.3:** its scaled control came from a lost run and does not reproduce (56.54
   today). Use 56.54, or run several seeds and report the spread.
 
-**Done when** Eric has chosen and the RQ3 section is written (Task #399).
+**Done when** the RQ3 section is written (Task #399).
 
 ### #108 Nothing releases the device allocator's cache
 
@@ -198,8 +196,6 @@ nothing pushed after a merge is lost. Record each deleted name and commit first
 
 **As of Dec 7:**
 
-- **Ready to delete, passing both checks:** `a11-cometkiwi` (PR #321), `handoff-a11-cometkiwi`
-  (PR #322) and `close-a11-gpu-run` (PR #323), all on `origin`.
 - `myles_testing` passes both checks but is Myles's, so ask him.
 - `coulson` (on `origin`) has no PR, and no commit that is not in `main`. Ask Coulson.
 - `cowork/2026-12-04-r-answers-used` (on `origin`) holds two commits of one hand-off file. `main` has
