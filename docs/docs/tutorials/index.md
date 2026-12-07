@@ -1,6 +1,6 @@
 # Tutorials
 
-Welcome to the TorchLingo tutorials! These interactive Jupyter notebooks will guide you through building a complete neural machine translation system.
+Each tutorial is a Jupyter notebook about one part of a neural machine translation system: how it works, how to measure it, and how it goes wrong.
 
 ## 🚀 Run in Google Colab (Recommended)
 
@@ -15,18 +15,17 @@ The easiest way to run these tutorials is in **Google Colab**—no installation 
 | **5. Attention on a Real Transformer** | Read a pretrained model's alignment on unseen text | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/05-transformer-attention.ipynb) |
 | **6. Diagnosing Failures** | Break a model on purpose; watch each check fire | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/06-diagnosing-failures.ipynb) |
 | **7. Translating Unseen Sentences** | A real model on text it never saw | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/07-real-translations.ipynb) |
-| **8. Inference and Beam Search** | Generate translations | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/08-inference-and-beamsearch.ipynb) |
+| **8. Inference and Beam Search** | Write out greedy and beam search; see what each setting changes | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/08-inference-and-beamsearch.ipynb) |
 | **9. How Much Fine-Tuning Is Enough?** | Fine-tune NLLB at three budgets; measure what it forgets | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/09-fine-tuning-nllb.ipynb) |
 | **10. Does Word Position Help? IBM Model 2** | Align words by position; watch it fail where French reorders | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/10-ibm-model-2.ipynb) |
 
-!!! tip "Enable GPU in Colab"
-    For faster training, enable GPU: **Runtime → Change runtime type → GPU**
-    
-    Colab provides free access to NVIDIA GPUs!
+!!! tip "Only Tutorial 9 needs a GPU"
+    It stops and tells you how to choose one if you have none. The others run on Colab's ordinary
+    CPU runtime, which does not use up your GPU allowance.
 
 ## Learning Path
 
-Follow these tutorials in order for the best learning experience:
+The order below works well, though each tutorial also stands mostly on its own:
 
 <div class="grid cards" markdown>
 
@@ -50,7 +49,7 @@ Follow these tutorials in order for the best learning experience:
 
     ---
 
-    A saved model is weights without a vocabulary. Rebuild one right, then watch it fail loudly, and then silently.
+    A model saved without its vocabulary is numbers nobody can read. Rebuild one right, then watch it fail loudly, and then silently.
 
     [:octicons-arrow-right-24: Start Tutorial](03-train-tiny-model.ipynb)
 
@@ -130,14 +129,14 @@ Follow these tutorials in order for the best learning experience:
 ### Option 1: Google Colab (Recommended)
 
 1. Click any "Open in Colab" badge above
-2. Go to **Runtime → Change runtime type → GPU**
-3. Run the first cell to install TorchLingo: `%pip install torchlingo`
+2. Run the cells in order. The first one installs TorchLingo, and the second checks the setup and
+   downloads any data the tutorial needs
 
 ### Option 2: Run Locally
 
 ```bash
-# Navigate to the tutorials directory
-cd docs/tutorials
+# From a clone of the repository
+cd docs/docs/tutorials
 
 # Start Jupyter
 jupyter notebook
@@ -151,18 +150,19 @@ You can read the tutorials directly in the documentation—the code cells and ou
 
 ### Tutorial 1: Data and Vocabulary
 
-**Time**: ~15 minutes
+**Time**: ~10 minutes
 
 You'll learn:
 
-- Loading TSV, CSV, and other data formats
-- Building source and target vocabularies
-- Encoding and decoding text
-- Creating PyTorch datasets
+- Loading two sentence-aligned files into one table, and why their line counts must match
+- What a vocabulary is, what its special tokens are for, and why a rare word becomes `<unk>`
+- Reading a padded batch
 
-**Key classes covered**: `load_data()`, `SimpleVocab`, `NMTDataset`
+**Key names covered**: `parallel_txt_to_dataframe`, `SimpleVocab`, `NMTDataset`
 
 ### Tutorial 2: Evaluating Translations
+
+**Time**: ~25 minutes
 
 Given two systems, which one ships? Fixed strings, so each example changes one thing.
 
@@ -181,7 +181,7 @@ You'll learn:
 
 You'll learn:
 
-- What a checkpoint file contains: weights and config, but not a word vocabulary
+- What a checkpoint file contains: weights and config, and a vocabulary only if you pass one in
 - Rebuilding a saved model so that it is the model you trained
 - The loud failure (a size mismatch) and the silent one (a reordered vocabulary)
 
@@ -189,7 +189,7 @@ You'll learn:
 
 ### Tutorial 4: Attention and Alignment
 
-**Time**: ~20 minutes
+**Time**: ~25 minutes
 
 You'll learn:
 
@@ -203,6 +203,8 @@ You'll learn:
 
 ### Tutorial 5: Attention on a Real Transformer
 
+**Time**: ~20 minutes
+
 In CS 479, open the two course notebooks this became instead:
 [Lecture 8b](../course/lecture-08b-cross-attention.ipynb) and
 [Lecture 8c](../course/lecture-08c-attention-heads.ipynb), which ask you to write the steps.
@@ -212,23 +214,23 @@ Tutorial 4's inspection, on a pretrained Transformer reading a held-out sentence
 You'll learn:
 
 - Reading cross-attention as an alignment map on real text, with subword pieces
-- Why a model can find the right source words and still translate badly
-- Spotting a dropped word as a column nothing attends to
+- Following a map in which the translation reorders the words, and why a row can look at no word
+- Reading self-attention head by head, and what averaging the heads hides
 
 **Key functions covered**: `attention_for_sequence`, `format_attention`, `greedy_decode`
 
 ### Tutorial 6: Diagnosing Failures
 
-**Time**: ~20 minutes
+**Time**: ~40 minutes
 
-Every other tutorial shows you something that works. This one breaks things on
+Most tutorials show you something that works. This one breaks things on
 purpose, so that a misbehaving model leaves you with a procedure instead of a
 hunch.
 
 You'll learn:
 
-- The order to check things in, cheapest first — and why a *yes* at any level
-  makes everything below it meaningless
+- The order to check things in, cheapest first — and why a problem at any
+  level makes everything below it meaningless
 - Catching a misaligned corpus before it costs you a training run
 - Telling "needs more epochs" apart from "these parameters were never going to
   move", using one backward pass
@@ -242,11 +244,11 @@ generalization gap, test contamination, `model.eval()`
 
 ### Tutorial 7: Translating Sentences It Has Never Seen
 
-**Time**: ~15 minutes
+**Time**: ~30 minutes
 
 Loads a model trained on 64,311 real English–Spanish pairs and points it at
-talks it never saw. **The translations are not good** — seeing exactly *how*
-they fall short is the point.
+talks it never saw. **The translations are often wrong**: most carry the gist, and many have a
+mistake somewhere. Seeing exactly *where* is the point.
 
 You'll learn:
 
@@ -258,9 +260,9 @@ You'll learn:
 **Key concepts**: held-out evaluation, BLEU on real text, undertrained vs.
 data-starved
 
-### Tutorial 8: Inference and Beam Search
+### Tutorial 8: Choosing the Next Word, Greedily or with a Beam
 
-**Time**: ~30 minutes
+**Time**: ~35 minutes
 
 You'll learn:
 
@@ -268,6 +270,7 @@ You'll learn:
 - What beam size, the length penalty and the maximum length each change
 - Why comparing two models means holding decoding fixed
 - Scoring with `torchlingo.evaluation`, signature included
+- What sampling and noised beam search produce, and why back-translation might want them
 
 **Key concepts**: decoding algorithms, decoding settings, fair comparison
 

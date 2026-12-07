@@ -4,8 +4,7 @@ Thank you for your interest in contributing to TorchLingo! This guide will help 
 
 ## Ways to Contribute
 
-- 🐛 **Report bugs** via GitHub issues
-- 💡 **Suggest features** via GitHub discussions
+- 🐛 **Report bugs** and 💡 **suggest features** in [GitHub issues](https://github.com/byu-matrix-lab/torchlingo/issues)
 - 📖 **Improve documentation** — typos, clarifications, examples
 - 🧪 **Add tests** — increase coverage
 - 🚀 **Submit code** — bug fixes, new features
@@ -14,8 +13,12 @@ Thank you for your interest in contributing to TorchLingo! This guide will help 
 
 ### 1. Fork and Clone
 
+Fork the repository on GitHub, then clone your fork. Install [Git LFS](https://git-lfs.com) first, or
+the example corpus and the pretrained model arrive as short text pointers instead of data.
+
 ```bash
-git clone https://github.com/byu-matrix-lab/torchlingo.git
+git lfs install
+git clone https://github.com/YOUR-USERNAME/torchlingo.git
 cd torchlingo
 ```
 
@@ -36,7 +39,7 @@ pip install -e ".[dev,docs]"
 ### 4. Run Tests
 
 ```bash
-python -m unittest discover tests -v
+pytest tests/
 ```
 
 ## Code Style
@@ -45,25 +48,25 @@ We use **Ruff** for linting and formatting:
 
 ```bash
 # Check style
-ruff check src/
+ruff check src tests
 
 # Auto-fix issues
-ruff check --fix src/
+ruff check --fix src tests
 
 # Format code
-ruff format src/
+ruff format src tests
 ```
 
 ### Style Guidelines
 
-- **Line length**: 88 characters max
+- **Line length**: 88 characters, as `ruff format` wraps it
 - **Docstrings**: Google style
 - **Type hints**: Required for public APIs
-- **Imports**: Sorted with isort
+- **Imports**: Sorted by Ruff
 
 ```python
 # Good example
-def encode(self, sentence: str, add_special_tokens: bool = True) -> List[int]:
+def encode(self, sentence: str, add_special_tokens: bool = True) -> list[int]:
     """Encode a sentence to vocabulary indices.
 
     Args:
@@ -81,39 +84,35 @@ def encode(self, sentence: str, add_special_tokens: bool = True) -> List[int]:
 
 ## Running Tests
 
+Before you push, run everything CI runs:
+
 ```bash
-# All tests
-python -m unittest discover tests -v
-
-# Specific file
-python -m unittest tests.test_vocab -v
-
-# Specific test case or method
-python -m unittest tests.test_vocab.TestSimpleVocab.test_build_vocab -v
+scripts/preflight.sh
 ```
+
+[Testing](TESTING_GUIDE.md) says which tests to run while you work, and how to write one.
 
 ### Writing Tests
 
-Tests live in `tests/` and use unittest:
+Tests live in `tests/`. They are written with `unittest`, and both `pytest` and `unittest` run them:
 
 ```python
-# tests/test_vocab.py
 import unittest
 from torchlingo.data_processing import SimpleVocab
 
 
 class TestSimpleVocab(unittest.TestCase):
     def test_build_vocab(self):
-        vocab = SimpleVocab()
+        vocab = SimpleVocab(min_freq=2)
         vocab.build_vocab(["hello world", "hello friend"])
-        
+
         self.assertIn("hello", vocab.token2idx)
-        self.assertGreaterEqual(len(vocab), 4)  # At least special tokens
+        self.assertNotIn("world", vocab.token2idx)  # seen only once
 
     def test_encode_decode(self):
-        vocab = SimpleVocab()
+        vocab = SimpleVocab(min_freq=1)
         vocab.build_vocab(["hello world"])
-        
+
         indices = vocab.encode("hello world", add_special_tokens=True)
         text = vocab.decode(indices, skip_special_tokens=True)
         
@@ -128,10 +127,10 @@ if __name__ == "__main__":
 
 ### Building Docs Locally
 
+The `docs` extra you installed above has what this needs:
+
 ```bash
-cd docs
-pip install -r requirements.txt
-mkdocs serve
+mkdocs serve -f docs/mkdocs.yml
 ```
 
 Visit `http://localhost:8000` to preview.
@@ -209,21 +208,23 @@ torchlingo/
 │   ├── config.py            # Configuration
 │   ├── data_processing/     # Datasets, vocab, batching
 │   ├── models/              # Neural network architectures
-│   └── preprocessing/       # Data loading, tokenization
+│   ├── preprocessing/       # Data loading, tokenization
+│   ├── training.py          # The training loop
+│   ├── inference.py         # The decoders, written to be read
+│   └── evaluation.py        # BLEU, chrF, TER, COMET
+├── src/torchlingo_harness/  # Helpers for NLLB and other pretrained models
 ├── tests/                   # Test suite
 ├── examples/                # Runnable example scripts
 ├── scripts/                 # Developer tooling (benchmarks, notebook checks)
 ├── notes/                   # Design notes and the task list
-└── docs/                    # Documentation (MkDocs)
+└── docs/                    # Documentation (MkDocs), tutorials and course notebooks
 ```
 
-Course assignments are not in this repository; they live in the LMS. TorchLingo
-provides the library, tutorials and examples that assignments build on.
+The notebooks for BYU's CS 479 are in `docs/docs/course/`. The assignments' instructions, due dates
+and grading are in the course's Learning Suite site, not here.
 
 ## Questions?
 
-- Open a GitHub Discussion for questions
-- Check existing issues before creating new ones
-- Join our community (if applicable)
+Search the [issues](https://github.com/byu-matrix-lab/torchlingo/issues), and open one if yours is new.
 
 Thank you for helping make TorchLingo better! 🎉

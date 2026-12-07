@@ -1137,7 +1137,7 @@ class Config:
             print(f"{key:30s}: {value}")
         print("=" * 80)
 
-    def copy(self):
+    def copy(self) -> "Config":
         """Return a deep copy of this config.
 
         Modifications to the copy do not affect the original.

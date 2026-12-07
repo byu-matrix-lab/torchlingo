@@ -1,329 +1,129 @@
-# Multilingual Training - Quick Start Guide
+# Multilingual Training
 
-## Overview
+One model can translate from a source language into several target languages. The trick is a **tag**:
+a token at the start of each source sentence that says which language to write.
 
-TorchLingo now supports **true multilingual training** where a single model can translate from one source language to multiple target languages (e.g., EN → {ES, FR, DE, ...}) using language tags.
+```
+<2es> hello world   →   hola mundo
+<2fr> hello world   →   bonjour monde
+```
 
-## What's New
+The model learns what each tag means the way it learns what any word means, from the training pairs.
+The idea is from Johnson et al. (2017), *Google's Multilingual Neural Machine Translation System*.
 
-### ✅ Available Now (Phase 1 Implementation)
+TorchLingo has two sets of helpers:
 
-- **`multilingual_helpers.py`**: Enhanced utilities for multi-language training
-- **Automatic language tagging**: Smart helpers that prepend language tags
-- **Vocabulary management**: Ensures language tags are included in vocabulary
-- **16 default languages** supported out of the box
-- **Comprehensive tests**: 18 tests covering all multilingual scenarios
+| you want | use |
+| --- | --- |
+| one source language into several targets | `torchlingo.preprocessing.multilingual_helpers`, this page |
+| one language pair, both directions | [`preprocess_multilingual`](reference/preprocessing/multilingual.md) |
 
-## Quick Example
+## Combine the corpora
+
+Each corpus is a file with `src` and `tgt` columns. The same source language is in all of them.
 
 ```python
 from pathlib import Path
-import pandas as pd
-from torchlingo.preprocessing.multilingual_helpers import (
-    create_multilingual_dataset,
-    ensure_language_tags_in_vocab,
-)
-from torchlingo.data_processing.vocab import SimpleVocab
 
-# 1. Prepare parallel data for each language pair
-data_sources = {
-    'es': Path('data/en_es_train.tsv'),  # English-Spanish
-    'fr': Path('data/en_fr_train.tsv'),  # English-French
-    'de': Path('data/en_de_train.tsv'),  # English-German
-}
-
-# 2. Create multilingual dataset (automatically adds language tags)
-multilingual_df = create_multilingual_dataset(data_sources)
-
-# Result:
-#   src                    tgt
-#   <2es> hello world      hola mundo
-#   <2fr> hello world      bonjour monde
-#   <2de> hello world      hallo welt
-#   ... (shuffled)
-
-# 3. Build vocabulary with language tags
-src_vocab = SimpleVocab()
-src_vocab.build_vocab(multilingual_df['src'].tolist())
-
-# Ensure language tags are in vocab (automatic verification)
-ensure_language_tags_in_vocab(src_vocab, ['es', 'fr', 'de'])
-
-# 4. Train model as usual
-# ... (standard training workflow)
-
-# 5. Inference - specify target language
-def translate_to_spanish(text):
-    return translate_batch(model, [f"<2es> {text}"], src_vocab, tgt_vocab)[0]
-
-def translate_to_french(text):
-    return translate_batch(model, [f"<2fr> {text}"], src_vocab, tgt_vocab)[0]
-```
-
-## Supported Languages (Default)
-
-```python
-from torchlingo.preprocessing.multilingual_helpers import DEFAULT_LANGUAGE_TAGS
-
-print(DEFAULT_LANGUAGE_TAGS)
-# {
-#     'es': '<2es>',  # Spanish
-#     'fr': '<2fr>',  # French
-#     'de': '<2de>',  # German
-#     'zh': '<2zh>',  # Chinese
-#     'ja': '<2ja>',  # Japanese
-#     'ar': '<2ar>',  # Arabic
-#     'ru': '<2ru>',  # Russian
-#     'pt': '<2pt>',  # Portuguese
-#     'it': '<2it>',  # Italian
-#     'nl': '<2nl>',  # Dutch
-#     'ko': '<2ko>',  # Korean
-#     'tr': '<2tr>',  # Turkish
-#     'pl': '<2pl>',  # Polish
-#     'vi': '<2vi>',  # Vietnamese
-#     'th': '<2th>',  # Thai
-#     'hi': '<2hi>',  # Hindi
-# }
-```
-
-## Key Functions
-
-### 1. `add_language_tags_multi()`
-
-Prepend language tag to source sentences based on ISO code:
-
-```python
-from torchlingo.preprocessing.multilingual_helpers import add_language_tags_multi
-
-df = pd.DataFrame({'src': ['hello'], 'tgt': ['hola']})
-tagged_df = add_language_tags_multi(df, 'es')  # Uses '<2es>' tag
-# Result: src = '<2es> hello', tgt = 'hola'
-```
-
-### 2. `create_multilingual_dataset()`
-
-Combine multiple language pairs with automatic tagging:
-
-```python
 from torchlingo.preprocessing.multilingual_helpers import create_multilingual_dataset
 
 data_sources = {
-    'es': Path('en_es.tsv'),
-    'fr': Path('en_fr.tsv'),
+    "es": Path("data/en_es_train.tsv"),
+    "fr": Path("data/en_fr_train.tsv"),
+    "de": Path("data/en_de_train.tsv"),
 }
-
-multilingual_df = create_multilingual_dataset(data_sources)
-# Automatically adds tags and shuffles
+train = create_multilingual_dataset(data_sources)
+train.to_csv("data/multi_train.tsv", sep="\t", index=False)
 ```
 
-### 3. `save_multilingual_splits()`
+It tags each source sentence, joins the corpora and shuffles the result. **Read what it prints:** a
+file that is missing, or lacks a column, is skipped with a warning rather than an error.
 
-Process and save train/val/test splits for multiple languages:
+To do the same for training, validation and test files at once, give `save_multilingual_splits` a
+dictionary of files per language. It writes `multi_train.tsv`, `multi_val.tsv` and `multi_test.tsv`:
 
 ```python
 from torchlingo.preprocessing.multilingual_helpers import save_multilingual_splits
 
-data_sources = {
-    'es': {
-        'train': Path('en_es_train.tsv'),
-        'val': Path('en_es_val.tsv'),
-        'test': Path('en_es_test.tsv'),
-    },
-    'fr': {
-        'train': Path('en_fr_train.tsv'),
-        'val': Path('en_fr_val.tsv'),
-        'test': Path('en_fr_test.tsv'),
-    },
+splits = {
+    code: {split: Path(f"data/en_{code}_{split}.tsv") for split in ("train", "val", "test")}
+    for code in ("es", "fr", "de")
 }
-
-save_multilingual_splits(data_sources, output_dir=Path('data/multilingual/'))
-# Creates: multi_train.tsv, multi_val.tsv, multi_test.tsv
+save_multilingual_splits(splits, output_dir=Path("data"))
 ```
 
-### 4. `ensure_language_tags_in_vocab()`
+## Make each tag one token
 
-Verify and add language tags to vocabulary:
+A tag the vocabulary does not know becomes `<unk>`, the same for every language, and the model then
+has no way to tell which one you want.
+
+**With words**, `SimpleVocab` splits on spaces, so a tag is already one token. This adds any tag that
+is missing:
 
 ```python
+from torchlingo.data_processing import SimpleVocab
 from torchlingo.preprocessing.multilingual_helpers import ensure_language_tags_in_vocab
 
-vocab = SimpleVocab()
-vocab.build_vocab(sentences)
+src_vocab = SimpleVocab()
+src_vocab.build_vocab(train["src"].tolist())
+ensure_language_tags_in_vocab(src_vocab, ["es", "fr", "de"])
 
-# Add language tags for Spanish, French, German
-ensure_language_tags_in_vocab(vocab, ['es', 'fr', 'de'])
-# Output: Added 3 language tags to vocabulary: <2es>, <2fr>, <2de>
+tgt_vocab = SimpleVocab()
+tgt_vocab.build_vocab(train["tgt"].tolist())
 ```
 
-### 5. `get_language_tags_from_vocab()`
-
-Extract language tags present in vocabulary:
+**With subwords**, name the tags when you train the SentencePiece model, or it will split them into
+pieces. They cannot be added afterward:
 
 ```python
-from torchlingo.preprocessing.multilingual_helpers import get_language_tags_from_vocab
+from torchlingo.preprocessing import train_sentencepiece
 
-tags = get_language_tags_from_vocab(vocab)
-# Returns: ['<2es>', '<2fr>', '<2de>']
-```
-
-## Complete Training Example
-
-See [`examples/multilingual_training_example.py`](https://github.com/byu-matrix-lab/torchlingo/blob/main/examples/multilingual_training_example.py) for a full working example that:
-
-1. Creates sample parallel corpora (EN-ES, EN-FR, EN-DE)
-2. Combines them into a multilingual dataset
-3. Builds vocabularies with language tags
-4. Trains a single model
-5. Tests inference for all three target languages
-
-Run it:
-```bash
-cd torchlingo
-python examples/multilingual_training_example.py
-```
-
-## Custom Language Tags
-
-You can use custom language tags instead of defaults:
-
-```python
-custom_tags = {
-    'es': '[SPANISH]',
-    'fr': '[FRENCH]',
-    'de': '[GERMAN]',
-}
-
-multilingual_df = create_multilingual_dataset(
-    data_sources,
-    language_tags=custom_tags,
-)
-```
-
-## Testing
-
-Comprehensive test suite with 18 tests:
-
-```bash
-python -m unittest tests.test_multilingual_helpers -v
-```
-
-Tests cover:
-- ✅ Language tag prepending
-- ✅ Multi-language dataset creation
-- ✅ Vocabulary management
-- ✅ File handling and error cases
-- ✅ Custom tags
-- ✅ SentencePiece compatibility
-
-## SentencePiece Support
-
-For SentencePiece models, language tags must be added during training:
-
-```python
-from torchlingo.preprocessing.sentencepiece import train_sentencepiece
-
-# Include language tags in user_defined_symbols
 train_sentencepiece(
-    input_files=[data_file],
-    model_prefix='sp_model',
+    [Path("data/multi_train.tsv")],
+    "data/sp_multi",
     vocab_size=8000,
-    user_defined_symbols=['<2es>', '<2fr>', '<2de>'],  # Add language tags
+    user_defined_symbols=["<2es>", "<2fr>", "<2de>"],
 )
 ```
 
-**Note**: SentencePiece will automatically include these symbols in the vocabulary.
+## Train and translate
 
-## Integration with Existing Code
-
-The multilingual helpers work seamlessly with existing TorchLingo code:
-
-```python
-# Standard workflow - just add language tag step
-from torchlingo.preprocessing.multilingual_helpers import create_multilingual_dataset
-from torchlingo.data_processing.dataset import NMTDataset
-from torchlingo.models import SimpleTransformer
-from torchlingo.training import train_model
-
-# 1. Create multilingual data
-multilingual_df = create_multilingual_dataset(data_sources)
-multilingual_df.to_csv('multilingual_train.tsv', sep='\t', index=False)
-
-# 2. Standard dataset creation
-dataset = NMTDataset(
-    'multilingual_train.tsv',
-    src_vocab=src_vocab,
-    tgt_vocab=tgt_vocab,
-)
-
-# 3. Standard model and training
-model = SimpleTransformer(...)
-result = train_model(model, train_loader, ...)
-
-# 4. Inference with language tag
-translations = translate_batch(
-    model,
-    ["<2es> hello world"],  # Just prepend tag!
-    src_vocab,
-    tgt_vocab,
-)
-```
-
-## Best Practices
-
-1. **Data Balance**: Ensure similar amounts of training data for each language
-2. **Vocabulary Size**: Larger vocab needed for multiple languages
-3. **Tag Position**: Always prepend tags at the start: `<2es> sentence`
-4. **Consistent Format**: Use same tag format across all data
-5. **Testing**: Test inference for each language separately
-
-## Troubleshooting
-
-### Issue: Language tag not in vocabulary
-
-**Solution**: Use `ensure_language_tags_in_vocab()`:
+Training is the same as for one language pair: see the
+[Quick Start](getting-started/quickstart.md). To translate, start the sentence with the tag of the
+language you want:
 
 ```python
-ensure_language_tags_in_vocab(vocab, ['es', 'fr', 'de'])
+from torchlingo.inference import translate_batch
+
+translate_batch(model, ["<2es> hello world", "<2fr> hello world"], src_vocab, tgt_vocab)
 ```
 
-### Issue: Model outputs wrong language
+[`examples/multilingual_training_example.py`](https://github.com/byu-matrix-lab/torchlingo/blob/main/examples/multilingual_training_example.py)
+does all of this on a tiny made-up corpus.
 
-**Possible causes**:
-- Language tag missing or incorrect
-- Insufficient training data for that language
-- Data imbalance between languages
+## Tags for other languages
 
-**Solution**: Verify tag is present in input and increase training data.
-
-### Issue: SentencePiece doesn't recognize language tags
-
-**Solution**: Add to `user_defined_symbols` during training:
+`DEFAULT_LANGUAGE_TAGS` lists 16 languages, and a code that is not in it raises a `ValueError`. To add
+a language, pass `language_tags`, and pass the same ones to every function:
 
 ```python
-train_sentencepiece(
-    ...,
-    user_defined_symbols=['<2es>', '<2fr>'],
-)
+from torchlingo.preprocessing.multilingual_helpers import DEFAULT_LANGUAGE_TAGS
+
+tags = {**DEFAULT_LANGUAGE_TAGS, "ceb": "<2ceb>"}
+train = create_multilingual_dataset(data_sources, language_tags=tags)
+ensure_language_tags_in_vocab(src_vocab, list(data_sources), language_tags=tags)
 ```
 
-## Migration from Old Code
+## If it writes the wrong language
 
-If you're using the old bidirectional `preprocess_multilingual()`:
+- Check that the input has its tag, spelled as in training.
+- Check that the tag is one token. This should list `<2es>` whole, not in pieces or as `<unk>`:
+  `src_vocab.indices_to_tokens(src_vocab.encode("<2es> hello"))`.
+- Count the pairs for each language. A model trained mostly on one language tends toward it.
+- Score each language separately. One score over all of them can hide a language that fails.
 
-```python
-# Old way (bidirectional EN↔X only)
-from torchlingo.preprocessing.multilingual import preprocess_multilingual
-preprocess_multilingual(train_file, val_file, test_file)
+## API
 
-# New way (multiple languages)
-from torchlingo.preprocessing.multilingual_helpers import create_multilingual_dataset
-data_sources = {'es': path1, 'fr': path2, 'de': path3}
-multilingual_df = create_multilingual_dataset(data_sources)
-```
-
-## References
-
-- **Johnson et al., 2017**, *Google's Multilingual Neural Machine Translation System*: the source
-  of the `<2xx>` language tag
-- **M2M-100** (Fan et al., 2020): many-to-many translation
-- **NLLB** (NLLB Team, 2022): No Language Left Behind
+::: torchlingo.preprocessing.multilingual_helpers
+    options:
+      show_source: false

@@ -6,7 +6,7 @@ Follow these rules when editing, testing, and interacting with this repository.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]" || pip install -r requirements.txt || true
+pip install -e ".[dev]"
 ```
 - Use the activated venv for every `python`/`pip` invocation.
 

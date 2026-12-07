@@ -113,6 +113,14 @@ extra_javascript:
 extra_css:
   - stylesheets/extra.css
 
+# A page in neither the nav nor this list is unreachable, so the strict build fails on it.
+# _generated/ holds snippets that other pages include, not pages.
+not_in_nav: |
+  /_generated/
+validation:
+  nav:
+    omitted_files: warn
+
 nav:
   - Home: index.md
   - Getting Started:
@@ -125,6 +133,7 @@ nav:
     - Vocabulary & Tokenization: concepts/vocabulary.md
     - Model Architectures: concepts/models.md
     - Training Loop: concepts/training.md
+    - Multilingual Training: MULTILINGUAL_QUICKSTART.md
     - Decoding: concepts/decoding.md
     - Evaluation: concepts/evaluation.md
     - When It Fails: concepts/when-it-fails.md
@@ -132,13 +141,13 @@ nav:
     - tutorials/index.md
     - Data and Vocabulary: tutorials/01-data-and-vocab.ipynb
     - Evaluating Translations: tutorials/02-evaluating-translations.ipynb
-    - Training a Tiny Model: tutorials/03-train-tiny-model.ipynb
+    - What a Checkpoint Holds: tutorials/03-train-tiny-model.ipynb
     - Attention and Alignment: tutorials/04-attention-and-alignment.ipynb
     - Attention on a Real Transformer: tutorials/05-transformer-attention.ipynb
     - Diagnosing Failures: tutorials/06-diagnosing-failures.ipynb
     - Translating Unseen Sentences: tutorials/07-real-translations.ipynb
     - Inference and Beam Search: tutorials/08-inference-and-beamsearch.ipynb
-    - Fine-Tuning a Pretrained Model: tutorials/09-fine-tuning-nllb.ipynb
+    - How Much Fine-Tuning Is Enough?: tutorials/09-fine-tuning-nllb.ipynb
     - Word Position and IBM Model 2: tutorials/10-ibm-model-2.ipynb
   # CS 479 in-class notebooks, archived here rather than in Google Drive so the
   # repository is the one copy a deck can link to. Numbered by lecture, which is
@@ -192,7 +201,9 @@ nav:
     - Visualization: reference/visualization.md
     - NLLB Harness: reference/harness.md
   - Related Work: related-work.md
-  - Contributing: contributing.md
+  - Contributing:
+    - Contributing: contributing.md
+    - Testing: TESTING_GUIDE.md
 
 extra:
   social:
