@@ -28,12 +28,12 @@ score collapses no matter how good the translations are.
 **BLEU is a corpus-level metric.** On a handful of short sentences it is not
 merely noisy, it is meaningless. That is not a bug in sacreBLEU; it is what the
 formula says. It is also why Tutorial 8 scores its short phrases with chrF, and why
-even its chrF of 100 measures memorization, where Tutorial 7's BLEU of 7 measures
-translation.
+even its chrF of 100 measures memorization, where Tutorial 7's BLEU of about 22
+measures translation.
 
 ## Three metrics, one set of translations
 
-TorchLingo ships three, all from sacreBLEU:
+TorchLingo ships three metrics that compare strings, all from sacreBLEU:
 
 | Function | Metric | Counts | Direction |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Scored on the same held-out sentences from the
 
 ### What to take from that
 
-**The magnitudes are not comparable at all.** BLEU says 7, chrF says 30, on
+**The magnitudes are not comparable at all.** BLEU says 22, chrF says 49, on
 *identical* translations. Neither is wrong. They are counting different things:
 chrF works at the character level, so it gets partial credit for a word with the
 right stem and the wrong ending, where BLEU gets nothing. For morphologically
@@ -59,8 +59,8 @@ means nothing without the metric, and — as
 [Decoding](decoding.md#why-every-table-here-ends-with-a-signature) covers — not
 much without the signature either.
 
-**TER runs the other way.** 0 is perfect, and the model scores about 90, meaning
-roughly nine edits per ten reference words. Put TER in a column beside BLEU
+**TER runs the other way.** 0 is perfect, and the model scores about 63, meaning
+roughly six edits per ten reference words. Put TER in a column beside BLEU
 without saying which direction it runs and every reader misreads it once.
 
 **But they agreed on the ranking.** All three prefer beam search over greedy.
@@ -90,10 +90,9 @@ which is the same discipline as
 | 50–60 | Very high quality, adequate and fluent |
 | > 60 | Often better than human |
 
-**The Tutorial 7 model scores 7 to 9.** That is the bottom row. The tutorial
-says the translations are not good; this is the calibrated version of the same
-statement, and it is why a BLEU in the single digits is the expected result of
-this much data and this much training rather than a sign something broke.
+**The Tutorial 7 model scores 22 to 24.** That is the third row: you can tell what
+most of its translations are about, and you would not publish one. For a small model
+trained on 64,311 pairs, that is the expected result.
 
 !!! warning "A scale is not a law"
     These cut points are a vendor's rule of thumb for their own systems, not a
@@ -123,8 +122,9 @@ QE is the one worth knowing about, because references are the scarce resource.
 You have them for a test set and never for the translations you actually care
 about — the ones your system produces in the wild. A QE metric will score those.
 
-TorchLingo ships only the surface family; the rest need large pretrained models
-and are out of scope for a teaching library. The lab's `mtsurvey` dashboard runs
+TorchLingo computes the surface family itself. COMET and CometKiwi need a large
+pretrained model, so they are a separate install: once `unbabel-comet` is there,
+[`comet_score`](../reference/evaluation.md) runs them. The lab's `mtsurvey` dashboard runs
 all three across many models, languages and datasets, and is the place to see
 them disagree at scale.
 

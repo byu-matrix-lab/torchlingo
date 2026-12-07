@@ -19,7 +19,7 @@ Three things it is built to show, none of which survive a single-metric table:
 BLEU's collapse on short text is the sharpest single illustration and needs no
 model at all, so it is computed here too, from the example in
 ``evaluation.py``'s module docstring: two translations, one exact and one close,
-scoring 0.00 under BLEU and 100.00 under chrF.
+scoring 0 under BLEU and about 77 under chrF.
 
 Writes ``docs/docs/_generated/metric_comparison.json`` (the single source of
 truth) and ``metric_comparison.md`` (generated from it, included into the
@@ -138,7 +138,7 @@ def score_all(hypotheses: list[str], references: list[str]) -> dict:
         "chrf": {
             "score": round(compute_chrf(hypotheses, references).score, 2),
             "higher_is_better": True,
-            "counts": "character n-grams, plus word n-grams up to order 2",
+            "counts": "character n-grams, 1 to 6",
         },
         "ter": {
             "score": round(compute_ter(hypotheses, references).score, 2),

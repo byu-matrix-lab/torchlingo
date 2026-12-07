@@ -6,21 +6,21 @@ This guide will help you get TorchLingo installed and ready to use in just a few
 
 **The fastest way to get started!** Google Colab requires zero setup on your machine and provides free GPU access.
 
-<!-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/01-data-and-vocab.ipynb) -->
-
 ### Step 1: Open a Colab Notebook
 
 1. Go to [Google Colab](https://colab.research.google.com/)
 2. Click **File → New notebook** (or open one of our tutorial notebooks)
 
-### Step 2: Enable GPU (Important for Training!)
+### Step 2: Choose a GPU, if You Will Train a Real Model
 
 1. Click **Runtime → Change runtime type**
-2. Select **GPU** from the "Hardware accelerator" dropdown
+2. Under "Hardware accelerator", choose a GPU, such as **T4 GPU**
 3. Click **Save**
 
 !!! tip "Free GPU Access"
-    Colab provides free access to NVIDIA GPUs. Training is **10-50x faster** with GPU compared to CPU!
+    Colab provides free access to NVIDIA GPUs, within a limit. Training a real model on a CPU would
+    take days, where a GPU takes hours. The first tutorials are small enough to need no GPU, so save
+    your limit for the work that does.
 
 ### Step 3: Install TorchLingo
 
@@ -47,7 +47,7 @@ config = get_default_config()
 print(f"\n✓ TorchLingo is ready! Default batch size: {config.batch_size}")
 ```
 
-You should see output showing CUDA is available and a GPU name (like "Tesla T4").
+If you chose a GPU, you should see that CUDA is available and the GPU's name (like "Tesla T4").
 
 ---
 
@@ -119,8 +119,9 @@ This is the best method if you want to explore the code, run tutorials, or modif
 
     Without Git LFS, `git clone` still succeeds, but those two files arrive as
     three lines of text describing the real file rather than the file itself.
-    Tutorials 3, 5, 7 and 8 then fail with errors that look like bugs in the
-    library and are not.
+    Anything that reads them then fails with errors that look like bugs in the
+    library and are not. (Tutorials 5 and 7 use these files, and their setup cell
+    downloads the real ones.)
 
     Install it once, before cloning:
 
@@ -135,7 +136,7 @@ This is the best method if you want to explore the code, run tutorials, or modif
     git lfs pull
     ```
 
-    To check, look at the size of the corpus. It should be about 17 MB, not
+    To check, look at the size of the corpus. It should be about 21 MB, not
     130 bytes.
 
 ## Verify Installation
@@ -176,7 +177,7 @@ TorchLingo supports specialized tokenizers for Asian languages. Install based on
 === "Japanese"
 
     ```bash
-    pip install torchlingo[japanese]
+    pip install "torchlingo[japanese]"
     ```
     
     Installs [fugashi](https://github.com/polm/fugashi) and [unidic-lite](https://github.com/polm/unidic-lite) for Japanese morphological analysis.
@@ -184,7 +185,7 @@ TorchLingo supports specialized tokenizers for Asian languages. Install based on
 === "Chinese"
 
     ```bash
-    pip install torchlingo[chinese]
+    pip install "torchlingo[chinese]"
     ```
     
     Installs [jieba](https://github.com/fxsjy/jieba) for Chinese word segmentation.
@@ -192,7 +193,7 @@ TorchLingo supports specialized tokenizers for Asian languages. Install based on
 === "All Asian Languages"
 
     ```bash
-    pip install torchlingo[asian]
+    pip install "torchlingo[asian]"
     ```
     
     Installs tokenizers for both Japanese and Chinese.
@@ -253,7 +254,7 @@ TorchLingo works on CPU out of the box, but training is **much faster** with a G
 
 === "CPU Only"
 
-    No GPU? No problem! All tutorials work on CPU. Just expect longer training times for larger models.
+    No GPU? No problem! Every tutorial but Tutorial 9 works on a CPU. Just expect longer training times for larger models.
 
 ## Common Issues
 
@@ -271,7 +272,7 @@ TorchLingo works on CPU out of the box, but training is **much faster** with a G
     ```
 
 ??? question "Permission denied when installing"
-    Don't use `sudo pip install`. Use a virtual environment instead (Method 1 above).
+    Don't use `sudo pip install`. Use a virtual environment instead (Method 2 above shows how to make one).
 
 ## Next Steps
 

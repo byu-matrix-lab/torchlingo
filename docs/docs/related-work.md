@@ -52,7 +52,7 @@ was not there.
 `transformer_reverse` task asks a model to output its input reversed — a deterministic string
 operation with no ambiguity, no vocabulary mismatch and one correct answer per input. A high
 score there says the toolkit trains and decodes correctly, which is exactly what we ran it to
-find out. Our own BLEU figures, in the low tens, are German → English on real text. The two
+find out. Our own BLEU figures, from 12 to 40, are English → German on real text. The two
 numbers measure different things and no ranking between them means anything.
 
 **Three things had to be fixed before it would start.** The shipped toy config sets
@@ -148,15 +148,17 @@ test-set contamination, `ln(V)` as the reference for "learned nothing", signific
 testing on BLEU. These are research methods; MT is the vehicle. Most of them entered the
 curriculum because we got them wrong first — the enlarged corpus "worth +2.33 BLEU" that
 was mostly 80% more training time is
-[documented as a failure](concepts/when-it-fails.md), not quietly fixed.
+[written up](https://github.com/byu-matrix-lab/torchlingo/blob/main/notes/reports/training-budget.md),
+not quietly fixed.
 
 **A corpus with a known history.** `data/example.tsv` shipped misaligned. Rather than
 repair it silently we kept the repair as a lesson, and `shuffle_target_side` exists so
 any corpus can be broken the same way on demand. A teaching corpus that has actually been
 broken is more useful than a clean one.
 
-**Documentation that executes.** Every docstring example runs under
-`pytest --doctest-modules`, and every tutorial notebook is executed in CI. A teaching
+**Documentation that executes.** Docstring examples run under `pytest --doctest-modules`, apart
+from the few that need data files or a download, and CI executes every tutorial notebook except the
+two that stop for a student's answer or need a GPU. A teaching
 library whose examples have rotted is worse than none, because a student cannot tell
 "the tutorial is broken" from "I did it wrong."
 

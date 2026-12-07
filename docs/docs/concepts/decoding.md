@@ -11,6 +11,9 @@
     search. A BLEU number produced with the defaults is not your model's best score.
 
 ```python
+from torchlingo.evaluation import evaluate_model
+from torchlingo.inference import translate_batch
+
 # Default: greedy
 translate_batch(model, sentences, src_vocab, tgt_vocab)
 
@@ -85,6 +88,8 @@ Transformer's `decode(tgt, memory)`, the other the LSTM's
 shared.
 
 ```python
+from torchlingo.inference import beam_search_decode
+
 # Identical call, either architecture
 tokens = beam_search_decode(model, src, beam_size=5)
 ```
@@ -96,9 +101,12 @@ invisible in the output, which only ever shows the winner. Pass a list as `trace
 them:
 
 ```python
+from torchlingo.visualization import format_beam_search
+
 trace = []
 tokens = beam_search_decode(model, src, beam_size=3, trace=trace)
-print(format_beam_search(trace, itos=tgt_vocab.idx2token, winner=tokens))
+names = tgt_vocab.indices_to_tokens(range(len(tgt_vocab)))   # what each id is, for any vocabulary
+print(format_beam_search(trace, itos=names, winner=tokens))
 ```
 
 The case worth finding is a step where the eventual winner was **not** ranked first. That
@@ -249,9 +257,9 @@ there teaches nothing.
     | Training | 40 epochs, embeddings started with `embedding_init="scaled"` |
     | Decoding | greedy unless the row says otherwise |
 
-    **This is a small model, deliberately.** It is about a fifth of the size of the
-    configuration Assignment 8 uses and a twentieth of the library default, and it exists
-    so that the tutorials train in minutes on a laptop.
+    **This is a small model, deliberately.** It is about a twentieth of the size of the
+    library default, which is what Assignment 8 trains, and it exists so that the tutorials
+    run in minutes on a laptop.
 
     **So do not compare the BLEU on this page with the BLEU in
     [the benchmark report](https://github.com/byu-matrix-lab/torchlingo/blob/main/notes/reports/a8-benchmark.md).**
@@ -543,13 +551,14 @@ To silence it:
 
 ```python
 import warnings
-warnings.filterwarnings("ignore", module="torchlingo.inference")
+warnings.filterwarnings("ignore", message="Beam decoding")
 ```
 
 ## Decoding a large file without losing it to a disconnect
 
-Translating 100,000 sentences, as back-translation does, is not slow: well under an hour
-batched. The risk is the session dying at minute forty and taking every translation with it.
+Translating 100,000 sentences, as back-translation does, is not slow with greedy decoding
+or sampling: well under an hour batched. (Beam search is: it decodes one sentence at a time, so the
+same job takes about ten hours.) The risk is the session dying at minute forty and taking every translation with it.
 `translate_to_file` writes each chunk of translations to disk as soon as it is decoded, and
 picks up where it stopped when you call it again:
 

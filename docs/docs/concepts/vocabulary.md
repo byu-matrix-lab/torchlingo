@@ -34,7 +34,7 @@ TorchLingo's `SimpleVocab` class handles this:
 ```python
 from torchlingo.data_processing import SimpleVocab
 
-vocab = SimpleVocab()
+vocab = SimpleVocab(min_freq=1)   # keep every word; the default, 2, drops words seen once
 
 # Build from training sentences
 sentences = [
@@ -73,8 +73,8 @@ text = vocab.decode([2, 4, 5, 3], skip_special_tokens=True)
 What happens with words not in our vocabulary?
 
 ```python
-# "goodbye" wasn't in training data
-indices = vocab.encode("Goodbye world")
+# "Goodbye" wasn't in training data
+indices = vocab.encode("Goodbye world", add_special_tokens=False)
 # [1, 5]  (UNK, world)
 ```
 
@@ -116,7 +116,7 @@ Benefits:
 ### Measured, not asserted
 
 Those three claims are easy to state and easy to take on faith. Run them against the
-73,082-pair corpus that ships with TorchLingo:
+86,430-row corpus that ships with TorchLingo:
 
 ```bash
 python examples/words_vs_subwords.py
@@ -125,19 +125,19 @@ python examples/words_vs_subwords.py
 ```
                          vocabulary   OOV rate  mean length
 ------------------------------------------------------------
-words (freq >= 2)            29,300      4.98%         17.5
-subwords (BPE)                8,000      0.00%         25.3
+words (freq >= 2)            32,323      5.09%         17.3
+subwords (BPE)                8,000      0.00%         25.1
 ```
 
 Read the three columns as one trade:
 
-- **Vocabulary is 3.7× smaller.** Every entry costs an embedding row, and on a small
+- **Vocabulary is 4.0× smaller.** Every entry costs an embedding row, and on a small
   model those rows are most of the parameter budget.
 - **OOV goes from 5% to zero.** One word in twenty, in text the model has not seen,
   becomes `<unk>` under a word vocabulary. A token the model cannot represent is a token
   it cannot translate — and it is disproportionately the *contentful* words that are
   rare, so the 5% costs more than 5%.
-- **Sequences get 1.4× longer.** This is the price, and it is a real one: attention cost
+- **Sequences get 1.5× longer.** This is the price, and it is a real one: attention cost
   grows with the square of sequence length.
 
 The split itself makes the mechanism obvious:
@@ -162,32 +162,31 @@ Common words survive whole; only rare ones are broken up. That is the whole idea
 TorchLingo supports [SentencePiece](https://github.com/google/sentencepiece), a popular subword tokenizer:
 
 ```python
-from torchlingo.data_processing import SentencePieceVocab
+from pathlib import Path
 
-# Load a pre-trained model
-sp_vocab = SentencePieceVocab(model_path="data/sp_model.model")
-
-# Tokenize
-tokens = sp_vocab.tokenize("unfortunately")
-# ['▁un', 'fortun', 'ately']  (▁ marks word boundaries)
-
-# Encode
-indices = sp_vocab.encode("unfortunately", add_special_tokens=True)
-```
-
-### Training SentencePiece
-
-To train your own SentencePiece model:
-
-```python
 from torchlingo.preprocessing import train_sentencepiece
 
 train_sentencepiece(
-    input_files=["data/train.txt"],
+    input_files=[Path("data/train.tsv")],   # both columns, so one model serves both languages
     model_prefix="data/sp_model",
     vocab_size=8000,        # Target vocabulary size
     model_type="bpe",       # BPE or unigram
 )
+```
+
+That writes `data/sp_model.model`. Load it as a vocabulary:
+
+```python
+from torchlingo.data_processing import SentencePieceVocab
+
+sp_vocab = SentencePieceVocab("data/sp_model.model")
+
+# Encode
+indices = sp_vocab.encode("unfortunately", add_special_tokens=False)
+
+# See the pieces, where ▁ marks the start of a word
+print(sp_vocab.indices_to_tokens(indices))
+# e.g. ['▁unf', 'ortunately'], depending on the text it was trained on
 ```
 
 Algorithms:
@@ -208,9 +207,10 @@ Algorithms:
 | Character   | Small (~100) | None        | ["H","e","l","l","o"," ","w","o","r","l","d"] |
 
 !!! tip "Rule of Thumb"
-    - Small datasets (<100K sentences): Word-level with min_freq
-    - Medium datasets: BPE with 8K-16K vocabulary
-    - Large datasets: BPE with 32K-64K vocabulary
+    - Subwords, with about 8,000 pieces, for a corpus of 100,000 pairs or so. Words lose one
+      token in twenty to `<unk>` at that size, as measured above.
+    - A larger subword vocabulary, 16,000 to 32,000, as the corpus grows into the millions.
+    - Word-level, with `min_freq`, for a toy corpus, or for learning how a vocabulary works.
 
 ## Special Tokens Deep Dive
 
@@ -234,11 +234,11 @@ Batch before padding:
   "How are you today" → [SOS, 6, 7, 8, 9, EOS]
 
 Batch after padding:
-  [SOS, 4,   5, PAD, PAD, EOS]
+  [SOS, 4,   5, EOS, PAD, PAD]
   [SOS, 6,   7,   8,   9, EOS]
 ```
 
-The model learns to ignore PAD tokens.
+The model never attends to PAD, because a mask hides it, and the loss skips it.
 
 ### UNK (Unknown)
 
@@ -318,6 +318,8 @@ vocab = SimpleVocab(
 Source and target languages have their own vocabularies:
 
 ```python
+from torchlingo.data_processing import NMTDataset
+
 dataset = NMTDataset("train.tsv")
 # dataset.src_vocab - English vocabulary
 # dataset.tgt_vocab - Spanish vocabulary
@@ -411,7 +413,7 @@ config = Config(
 
 ## Asian Language Support
 
-Languages like Japanese, Chinese, and Korean don't use spaces between words. TorchLingo provides specialized vocabularies for these languages.
+Japanese and Chinese are written without spaces between words, and Korean's spaces do not separate every word. TorchLingo provides specialized vocabularies for these languages.
 
 ### The Problem with Whitespace Tokenization
 
@@ -453,9 +455,9 @@ text = vocab.decode(indices)  # "私は学生です"
 !!! info "Installation"
     MeCabVocab requires additional dependencies:
     ```bash
-    pip install torchlingo[japanese]
+    pip install "torchlingo[japanese]"
     # or
-    pip install fugashi[unidic-lite]
+    pip install "fugashi[unidic-lite]"
     ```
 
 ### Chinese with JiebaVocab
@@ -485,7 +487,7 @@ text = vocab.decode(indices)  # "我是学生"
 !!! info "Installation"
     JiebaVocab requires jieba:
     ```bash
-    pip install torchlingo[chinese]
+    pip install "torchlingo[chinese]"
     # or
     pip install jieba
     ```
@@ -500,11 +502,10 @@ vocab = JiebaVocab(cut_all=False)
 
 # Full mode - finds all possible words
 vocab = JiebaVocab(cut_all=True)
-
-# Paddle mode - uses deep learning for better accuracy
-# Requires: pip install paddlepaddle-tiny
-vocab = JiebaVocab(use_paddle=True)
 ```
+
+Jieba's third mode, `use_paddle=True`, needs `paddlepaddle-tiny`, which does not install on current
+versions of Python.
 
 ### Comparing Asian Language Approaches
 
@@ -522,7 +523,7 @@ vocab = JiebaVocab(use_paddle=True)
 To install support for all Asian languages at once:
 
 ```bash
-pip install torchlingo[asian]
+pip install "torchlingo[asian]"
 ```
 
 This installs both fugashi (for Japanese) and jieba (for Chinese).

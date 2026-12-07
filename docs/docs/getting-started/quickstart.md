@@ -2,13 +2,10 @@
 
 Let's get you translating in under 5 minutes! :rocket:
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/03-train-tiny-model.ipynb)
-
 !!! tip "Run in Google Colab"
-    The easiest way to follow along is in Google Colab. Click the badge above to open a notebook, then:
-    
-    1. Go to **Runtime → Change runtime type → GPU**
-    2. Run `%pip install torchlingo` in the first cell
+    The easiest way to follow along is in Google Colab. Open a
+    [new notebook](https://colab.research.google.com/#create=true) and paste each block of code
+    into its own cell. The model is tiny, so you need no GPU.
 
     Everything on this page is self-contained — it also works in a local
     Python session or script.
@@ -21,12 +18,8 @@ First, install TorchLingo and check your environment:
 # Install TorchLingo (run this in Colab or skip if installed locally)
 %pip install torchlingo
 
-# Check GPU availability
 import torch
 print(f"PyTorch version: {torch.__version__}")
-print(f"CUDA available: {torch.cuda.is_available()}")
-if torch.cuda.is_available():
-    print(f"GPU: {torch.cuda.get_device_name(0)}")
 ```
 
 ## The Big Picture
@@ -142,7 +135,7 @@ print(f"🧠 Model created with {total_params:,} parameters")
 ```
 
 !!! tip "Model Size"
-    This tiny model (~1M parameters) trains in seconds. Real translation models have 100M+ parameters, but the architecture is the same!
+    This small model (about 2.5M parameters) trains in seconds. CS 479 trains one of about 56M, and production systems are larger still, but the architecture is the same!
 
 ## Step 4: Set Up Training
 
@@ -247,7 +240,7 @@ print(f"🌍 Output: {translation}")
 
 !!! note "Production decoding"
     This loop is for learning. For real use, call
-    [`torchlingo.inference.translate_batch`](../reference/index.md), which
+    [`torchlingo.inference.translate_batch`](../reference/inference.md), which
     handles batching, padding masks, and beam search for you.
 
 !!! warning "Quality Warning"

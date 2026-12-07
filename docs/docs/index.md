@@ -9,7 +9,6 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-<!-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/01-data-and-vocab.ipynb) -->
 
 [Getting Started](getting-started/installation.md){ .md-button .md-button--primary }
 [View Tutorials](tutorials/index.md){ .md-button }
@@ -32,7 +31,7 @@
     %pip install torchlingo
     ```
     
-    Colab provides **free GPU access** which speeds up training significantly. Just go to **Runtime → Change runtime type → GPU**.
+    Colab also provides **free GPU access**, for the models that need one. Choose a GPU under **Runtime → Change runtime type**.
 
 ## ✨ Features
 
@@ -78,28 +77,25 @@ Here's a taste of what working with TorchLingo looks like:
 
 ```python
 from torchlingo.config import Config
-from torchlingo.data_processing import NMTDataset, create_dataloaders
+from torchlingo.data_processing import create_dataloaders
+from torchlingo.inference import translate_batch
 from torchlingo.models import SimpleTransformer
+from torchlingo.training import train_model
 
 # 1. Create a configuration
-config = Config(
-    batch_size=32,
-    learning_rate=1e-4,
-    d_model=256,
-)
+config = Config(batch_size=32, d_model=256, embedding_init="scaled", num_workers=0)
 
-# 2. Load your data
-train_dataset = NMTDataset("data/train.tsv", config=config)
+# 2. Load your data, and build the vocabularies from the training file
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
+    "data/train.tsv", "data/val.tsv", config=config
+)
 
 # 3. Create your model
-model = SimpleTransformer(
-    src_vocab_size=len(train_dataset.src_vocab),
-    tgt_vocab_size=len(train_dataset.tgt_vocab),
-    config=config,
-)
+model = SimpleTransformer(len(src_vocab), len(tgt_vocab), config=config)
 
 # 4. Train and translate!
-# (See our tutorials for the complete training loop)
+train_model(model, train_loader, val_loader, num_epochs=10, config=config)
+print(translate_batch(model, ["Good morning."], src_vocab, tgt_vocab))
 ```
 
 ## 🗺️ Where to Go Next
@@ -121,7 +117,7 @@ TorchLingo follows a few key principles:
 3. **Start simple, add complexity later** — Basic tokenization → SentencePiece → Multilingual
 4. **Docs that teach** — Every docstring explains *why*, not just *what*
 
-Read more about our [design philosophy](concepts/what-is-nmt.md).
+[Related Work](related-work.md) says how that differs from other NMT toolkits, and when to use one of them instead.
 
 ---
 
