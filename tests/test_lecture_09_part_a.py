@@ -59,6 +59,7 @@ DRIVE_CELL = "the A8 kickoff notebook wrote your split"
 COUNT_CELL = "def unknown_rate"
 VOCAB_CELL = "train_sentencepiece([A8_DIR"
 PIECES_CELL = "piece_unk = {}"
+ROUND_TRIP_CELL = "round_trip = ["
 MEASURE_CELL = "MAX_DECODE = int(piece_len.max())"
 PREDICT_CELL = "BLEU_PREDICTION ="
 
@@ -133,6 +134,25 @@ class TestPartA(unittest.TestCase):
         )
         self.assertEqual(settings["bleu_prediction"], "up a little")
         self.assertEqual(settings["vocab_size"], 80)
+
+    def test_the_round_trip_accepts_invisible_and_unknown_characters(self):
+        """SentencePiece turns a zero-width space into a space, and 中 has no piece here."""
+        cells = part_a(
+            DRIVE_CELL,
+            COUNT_CELL,
+            VOCAB_CELL,
+            ROUND_TRIP_CELL,
+            swaps={**CHOICES, **VOCAB_CHOICES},
+        )
+        *before, (index, round_trip) = cells
+        typed = (
+            'test.loc[0, "tgt"] = test["tgt"][0].replace(" ", "\\u200b")\n'
+            'test.loc[1, "tgt"] = "中" + test["tgt"][1]\n'
+        )
+        with colab_faked(self.drive):
+            _, printed = run_cells([*before, (index, typed + round_trip)])
+        self.assertIn("8/10 identical; 9/10 identical after normalizing", printed)
+        self.assertIn("1 of them hold a character with no piece", printed)
 
 
 if __name__ == "__main__":

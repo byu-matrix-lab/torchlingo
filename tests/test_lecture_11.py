@@ -284,23 +284,45 @@ class TestLecture11(unittest.TestCase):
         self.assertNotIn("6. **", summary)
 
     def test_a_missing_token_names_notebook_access(self):
-        """Notebook access is per notebook, so a student whose A10 logged in can still hit this."""
-        _, login_cell = cell_containing(code_cells(NOTEBOOK), "userdata.get")
-        colab = ModuleType("google.colab")
-        colab.userdata = SimpleNamespace(get=lambda name: None)
-        google = ModuleType("google")
-        google.colab = colab
+        """Notebook access is per notebook, so a student whose A10 logged in can still hit this.
+
+        Colab's ``userdata.get`` raises when the secret or its access is missing; it does not
+        return None. A10's cell logs in the same way.
+        """
+
+        class SecretNotFoundError(Exception):
+            pass
+
+        class NotebookAccessError(Exception):
+            pass
+
         hub = ModuleType(
             "huggingface_hub"
         )  # not installed here; the cell must stop first
         hub.login = mock.Mock()
-        modules = {"google": google, "google.colab": colab, "huggingface_hub": hub}
-        with (
-            mock.patch.dict(sys.modules, modules),
-            self.assertRaises(RuntimeError) as stopped,
-        ):
-            run_cells([(0, login_cell)])
-        self.assertIn("'Notebook access'", str(stopped.exception))
+        for notebook in (NOTEBOOK, COURSE / "lecture-10-comet-install.ipynb"):
+            _, login_cell = cell_containing(code_cells(notebook), "userdata.get")
+            for error in (SecretNotFoundError, NotebookAccessError):
+                with self.subTest(notebook=notebook.name, error=error.__name__):
+                    colab = ModuleType("google.colab")
+                    colab.userdata = SimpleNamespace(
+                        get=mock.Mock(side_effect=error("HF_TOKEN")),
+                        SecretNotFoundError=SecretNotFoundError,
+                        NotebookAccessError=NotebookAccessError,
+                    )
+                    google = ModuleType("google")
+                    google.colab = colab
+                    modules = {
+                        "google": google,
+                        "google.colab": colab,
+                        "huggingface_hub": hub,
+                    }
+                    with (
+                        mock.patch.dict(sys.modules, modules),
+                        self.assertRaises(RuntimeError) as stopped,
+                    ):
+                        run_cells([(0, login_cell)])
+                    self.assertIn("'Notebook access'", str(stopped.exception))
         hub.login.assert_not_called()
 
     def test_an_unaccepted_license_says_what_to_do(self):
