@@ -158,6 +158,19 @@ def _device_name(device: torch.device) -> str:
     return torch.cuda.get_device_name(0) if device.type == "cuda" else device.type
 
 
+# Measured on Colab's T4 (notes/reports/colab-t4.md): 2.9x on A8's model, 3.0x on A9's. It
+# names train_model because some notebooks that need a GPU never call it: A12 and A14.
+_T4_ADVICE = (
+    "On a T4: where a notebook calls train_model, add use_amp=True. It trains about three "
+    "times faster and uses less memory. If the loss turns to NaN, take it out."
+)
+
+
+def _gpu_advice(name: str) -> str | None:
+    """What to do differently on the GPU called ``name``, or None if nothing is measured."""
+    return _T4_ADVICE if "T4" in name.split() else None
+
+
 def setup(
     *,
     gpu: bool = False,
@@ -169,6 +182,7 @@ def setup(
     Args:
         gpu (bool, optional): Require a GPU. When True and none is available, stop with
             instructions rather than let a training run start on the CPU and take days.
+            On a T4, also print how to train faster on one.
         drive (bool, optional): Mount Google Drive in Colab, so files written under
             ``drive_dir`` survive a disconnect. Outside Colab, ``drive_dir`` is the current
             directory.
@@ -201,6 +215,8 @@ def setup(
         f"TorchLingo {torchlingo.version_label()} | PyTorch {torch.__version__} | "
         f"device {_device_name(device)} | {'Colab' if in_colab else 'not in Colab'}"
     )
+    if gpu and (advice := _gpu_advice(_device_name(device))):
+        print(advice)
 
     drive_dir = None
     if drive:

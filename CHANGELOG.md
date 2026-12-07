@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`colab.setup(gpu=True)` says how to train faster on a T4.** When the GPU is a T4, it prints
+  one more line: add `use_amp=True` where a notebook calls `train_model`, about three times
+  faster as measured on Colab. Other GPUs get no such line, since nothing is measured there.
+
 ## [0.2.13] - 2026-12-04
 
 ### Fixed
