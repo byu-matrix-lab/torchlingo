@@ -7,7 +7,8 @@ Learning Suite does. Asked of you:*
 1. *fill the T4 cells on the Which GPU to Use page and Lecture 3's slide 35 (section 3);*
 2. *check that nothing on the course side promises students an L4, A100 or G4 (section 4).*
 
-*MTEval (section 1) is for your information: Eric has already told the class.*
+*No announcement is needed. Eric has told the class about MTEval (section 1), and the class received
+the T4 advice on Friday, Dec 4, so the announcement you had drafted and waiting can be closed.*
 
 ## 1. MTEval is back; it was down, probably from Nov 5 to Dec 7
 
@@ -62,11 +63,11 @@ Measured on a Colab T4 on Dec 7, at batch 64 with every sentence at the full len
 Eric asked for them on Monday. What happened is worth knowing for the students' page too:
 
 - **With no compute units,** the L4, A100, G4 and H100 were greyed out, and the T4 was the only GPU
-  his account could select.
-- **After he bought 100 units** (Pay As You Go, $9.99, no subscription), the L4, A100 and G4 could
+  Eric's account could select.
+- **After Eric bought 100 units** (Pay As You Go, $9.99, no subscription), the L4, A100 and G4 could
   be selected. The H100 still could not.
 - **Selecting one did not get one.** On Monday morning all three sat at "Allocating runtime" for
-  minutes without starting. The T4 had started within a minute or so, before he bought anything.
+  minutes without starting. The T4 had started within a minute or so, before the purchase.
 
 So keep "not yet measured" in those cells. If a page or slide says or implies that students can pick
 an L4, A100 or G4, please make it "if Colab gives you one". And do not suggest that a student buy
