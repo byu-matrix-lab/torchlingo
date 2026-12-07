@@ -1,6 +1,7 @@
 # Evaluation
 
-Translation-quality metrics, all wrapping [sacreBLEU](https://github.com/mjpost/sacrebleu).
+Translation-quality metrics. BLEU, chrF and TER wrap [sacreBLEU](https://github.com/mjpost/sacrebleu);
+COMET needs `unbabel-comet`, a separate install.
 
 For what these metrics *mean* and when each one misleads, read
 [Evaluation](../concepts/evaluation.md) first. This page is the API.
@@ -10,6 +11,10 @@ For what these metrics *mean* and when each one misleads, read
 | [`compute_bleu`](#torchlingo.evaluation.compute_bleu) | BLEU | higher is better | Reporting a headline number others will compare against |
 | [`compute_chrf`](#torchlingo.evaluation.compute_chrf) | chrF | higher is better | Short text, or a morphologically rich target language |
 | [`compute_ter`](#torchlingo.evaluation.compute_ter) | TER | **lower is better** | You care about edit effort — post-editing, for instance |
+| [`comet_score`](#torchlingo.evaluation.comet_score) | COMET | higher is better | You want a score closer to human judgment, for a language its model covers |
+
+To ask whether one system really beats another on the same test set, use
+[`paired_bootstrap`](#torchlingo.evaluation.paired_bootstrap).
 
 ## Always report the signature
 
@@ -96,4 +101,14 @@ cautions:
         - compute_bleu
         - compute_chrf
         - compute_ter
+        - sentence_chrf
+        - bleu_tokenizer
+        - bleu_name
+        - comet_score
+        - CometScores
+        - comet_score_records
+        - comet_scores_in_new_process
+        - paired_bootstrap
+        - format_scores
         - evaluate_model
+        - save_translations

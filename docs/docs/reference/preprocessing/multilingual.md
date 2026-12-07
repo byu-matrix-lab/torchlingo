@@ -154,12 +154,12 @@ The multilingual pipeline uses these configuration options:
 | `test_file` | Base test data path | `data/test.tsv` |
 | `src_col` | Source column name | `src` |
 | `tgt_col` | Target column name | `tgt` |
-| `lang_tag_en_to_x` | Tag for EN→X direction | `<es>` |
-| `lang_tag_x_to_en` | Tag for X→EN direction | `<en>` |
-| `multi_train_file` | Output multilingual train path | `data/multi_train.tsv` |
-| `multi_val_file` | Output multilingual val path | `data/multi_val.tsv` |
-| `test_en_x_file` | Output EN→X test path | `data/test_en_x.tsv` |
-| `test_x_en_file` | Output X→EN test path | `data/test_x_en.tsv` |
+| `lang_tag_en_to_x` | Tag for EN→X direction | `<2X>` |
+| `lang_tag_x_to_en` | Tag for X→EN direction | `<2E>` |
+| `multi_train_file` | Output multilingual train path | `data/train.multi.tsv` |
+| `multi_val_file` | Output multilingual val path | `data/val.multi.tsv` |
+| `test_en_x_file` | Output EN→X test path | `data/test.en-x.tsv` |
+| `test_x_en_file` | Output X→EN test path | `data/test.x-en.tsv` |
 
 ## Best Practices
 
@@ -207,8 +207,8 @@ preprocess_base(config=config)
 preprocess_multilingual(config=config)
 
 # Now you have:
-# - data/multi_train.tsv (bidirectional training)
-# - data/multi_val.tsv (bidirectional validation)
-# - data/test_en_x.tsv (EN→ES test)
-# - data/test_x_en.tsv (ES→EN test)
+# - data/train.multi.tsv (bidirectional training)
+# - data/val.multi.tsv (bidirectional validation)
+# - data/test.en-x.tsv (EN→ES test)
+# - data/test.x-en.tsv (ES→EN test)
 ```

@@ -42,6 +42,18 @@ from_english = NLLBTranslator.between(model, tokenizer, "eng_Latn", code, device
 `nllb_codes(tokenizer)` returns every code a tokenizer knows. `fine_tune` is the training loop
 A14 uses, resumable through a [`TrainingCheckpointer`](training_checkpoint.md).
 
+!!! warning "Do not fine-tune the model `load_nllb` gives you"
+    On a GPU, `load_nllb` loads NLLB in float16, which is right for translating and too coarse for
+    training. `fine_tune` needs float32, so load the model for it yourself, as A14 does:
+
+    ```python
+    import torch
+    from transformers import AutoModelForSeq2SeqLM
+    from torchlingo_harness.nllb import NLLB_MODEL
+
+    model = AutoModelForSeq2SeqLM.from_pretrained(NLLB_MODEL, dtype=torch.float32).to(device)
+    ```
+
 ## API
 
 ::: torchlingo_harness.nllb

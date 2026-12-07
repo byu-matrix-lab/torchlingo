@@ -4,9 +4,9 @@
 
 | Metric | Greedy | Beam 5 | Direction | What it counts |
 |---|---|---|---|---|
-| BLEU | 7.17 | 9.33 | higher is better | word n-grams, 1 to 4 |
-| chrF | 29.83 | 30.09 | higher is better | character n-grams, plus word n-grams up to order 2 |
-| TER | 90.2 | 80.36 | **lower** is better | edits per reference word |
+| BLEU | 22.46 | 23.78 | higher is better | word n-grams, 1 to 4 |
+| chrF | 49.01 | 49.98 | higher is better | character n-grams, 1 to 6 |
+| TER | 63.22 | 60.47 | **lower** is better | edits per reference word |
 
 All three prefer **beam**.
 
@@ -15,7 +15,7 @@ All three prefer **beam**.
 | Metric | Score |
 |---|---|
 | BLEU | 0.0 |
-| chrF | 78.4 |
+| chrF | 76.97 |
 | TER | 16.67 |
 
 Reproduce with `python scripts/compare_metrics.py`. Signatures for every score

@@ -28,8 +28,7 @@ else:
     print("CUDA is available. Training will be performed on GPU.")
 
 print("Continue?")
-input("Type 'yes' to continue or 'no' to stop: ")
-if input().lower() == 'no':
+if input("Type 'yes' to continue or 'no' to stop: ").strip().lower() != 'yes':
     print("Stopping training.")
     # Stop the script
     sys.exit()

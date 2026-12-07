@@ -177,7 +177,7 @@ A training trick: instead of feeding the model its own predictions, we feed the 
 
 ```python
 # Teacher forcing
-input:  [<sos>, "Me", "gustan", "los"]
+input:  [<sos>, "Me", "gustan", "los", "gatos"]
 target: ["Me", "gustan", "los", "gatos", <eos>]
 ```
 
@@ -223,17 +223,13 @@ reference = "El rápido zorro marrón"
 hypothesis = "El rápido zorro café"
 
 score = sentence_bleu(hypothesis, [reference])
-print(f"BLEU: {score.score:.1f}")  # BLEU: 45.3
+print(f"BLEU: {score.score:.1f}")  # BLEU: 59.5
 ```
 
-| BLEU Score | Quality              |
-| ---------- | -------------------- |
-| < 10       | Almost unusable      |
-| 10-20      | Gist is clear        |
-| 20-30      | Understandable       |
-| 30-40      | Good quality         |
-| 40-50      | High quality         |
-| > 50       | Very high quality    |
+As a rough guide, a BLEU below 20 over a whole test set means the gist is hard to get, 20 to 30 that
+the gist is clear, and above 30 that the translations are understandable to good.
+[Evaluation](evaluation.md#what-counts-as-a-good-score) has the full scale, where it comes from, and
+why not to lean on it.
 
 !!! warning "BLEU Limitations"
     BLEU doesn't capture meaning—it just counts matching words. "The cat sat" vs "The feline reclined" would score low despite similar meaning.

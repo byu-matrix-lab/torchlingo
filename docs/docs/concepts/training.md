@@ -162,9 +162,13 @@ optimizer = torch.optim.AdamW(
 
 ### Warmup + Decay Schedule
 
-The classic Transformer schedule:
+The classic Transformer schedule. It supplies the learning rate itself, so give the optimizer
+`lr=1.0`: `LambdaLR` multiplies the two, and with `lr=1e-4` the rate would peak at 0.00000007 and the
+model would barely train.
 
 ```python
+optimizer = torch.optim.Adam(model.parameters(), lr=1.0, betas=(0.9, 0.98), eps=1e-9)
+
 def transformer_lr_schedule(step, d_model, warmup_steps=4000):
     """Noam learning rate schedule from 'Attention Is All You Need'."""
     step = max(step, 1)  # Avoid division by zero
@@ -216,7 +220,7 @@ result = train_model(model, train_loader, val_loader, config=config)
 | ---------------- | --------- |
 | `"cosine"` (default) | Linear warmup then cosine decay — good general choice |
 | `"plateau"` | Halves LR after `scheduler_patience` validations with no improvement |
-| `"transformer"` / `"noam"` | Inverse square-root decay (Vaswani et al. 2017) |
+| `"transformer"` / `"noam"` | Warmup, then inverse square-root decay (Vaswani et al. 2017). Set `learning_rate=1.0` with it: the schedule supplies the rate |
 | `"none"` | Constant learning rate throughout training |
 
 ## Gradient Clipping
@@ -273,6 +277,12 @@ for epoch in range(100):
             break
 ```
 
+!!! tip "In TorchLingo"
+    `train_model` stops early too: after `Config(patience=10)` validations in a row without a better
+    loss, counting both the one at each epoch's end and the one every `val_interval` steps. It also
+    stops at `Config(num_steps=100000)` optimizer steps, whatever `num_epochs` says, so raise
+    `num_steps` for a long run on a large corpus.
+
 ## Checkpointing
 
 Save your progress to resume later:
@@ -325,22 +335,33 @@ for src, tgt in loader:
 
 ## Mixed Precision Training
 
-Use FP16 for faster training with less memory:
+Use 16-bit numbers where they are safe, for faster training in less memory. `train_model` does it
+with one argument:
 
 ```python
-from torch.cuda.amp import autocast, GradScaler
+result = train_model(model, train_loader, val_loader, use_amp=True)
+```
 
-scaler = GradScaler()
+On a Colab T4 that trains Assignment 8's model about three times faster; on an L4, about twice. It
+picks the right kind of 16-bit number for your GPU: float16 on a T4, and bfloat16 on an L4 or A100.
+If the loss ever becomes NaN, turn it off.
+
+Written out for float16, which needs its loss scaled up so that small gradients do not round to zero:
+
+```python
+scaler = torch.amp.GradScaler("cuda")
 
 for src, tgt in loader:
+    src, tgt = src.to(device), tgt.to(device)
+    tgt_input, tgt_output = tgt[:, :-1], tgt[:, 1:]
     optimizer.zero_grad()
-    
-    with autocast():  # FP16 forward pass
+
+    with torch.amp.autocast("cuda", dtype=torch.float16):  # 16-bit forward pass
         logits = model(src, tgt_input)
         loss = criterion(logits.reshape(-1, logits.size(-1)),
                         tgt_output.reshape(-1))
-    
-    scaler.scale(loss).backward()  # FP16 backward
+
+    scaler.scale(loss).backward()
     scaler.step(optimizer)
     scaler.update()
 ```
@@ -369,6 +390,7 @@ result = train_model(
 ```
 
 TensorBoard will automatically track:
+
 - **train/loss**: Training loss at each log interval
 - **train/epoch_loss**: Average training loss per epoch
 - **train/learning_rate**: Learning rate from optimizer
@@ -506,4 +528,4 @@ if __name__ == "__main__":
 
 Now learn how to generate translations from trained models:
 
-[Tutorials :material-arrow-right:](../tutorials/index.md){ .md-button .md-button--primary }
+[Decoding :material-arrow-right:](decoding.md){ .md-button .md-button--primary }

@@ -37,7 +37,7 @@ ruff check src/ tests/ --fix
 ## Ways to Contribute
 
 - 🐛 **Report bugs** via [GitHub Issues](https://github.com/byu-matrix-lab/torchlingo/issues)
-- 💡 **Suggest features** via [GitHub Discussions](https://github.com/byu-matrix-lab/torchlingo/discussions)
+- 💡 **Suggest features** the same way
 - 📖 **Improve documentation** — typos, clarifications, examples
 - 🧪 **Add tests** — increase coverage
 - 🚀 **Submit code** — bug fixes, new features
@@ -54,8 +54,8 @@ ruff check src/ tests/ --fix
 
 - All new features must include tests
 - Maintain or improve test coverage
-- Tests use pytest framework
-- Run the test suite before submitting: `pytest tests/`
+- Tests are written with `unittest`; `pytest` runs them too
+- Before submitting, run everything CI runs: `scripts/preflight.sh`
 
 ## Documentation
 
@@ -71,7 +71,6 @@ For detailed information about our development workflow, code conventions, and m
 ## Questions?
 
 - Check our [documentation](https://byu-matrix-lab.github.io/torchlingo/)
-- Ask in [GitHub Discussions](https://github.com/byu-matrix-lab/torchlingo/discussions)
 - Open an [issue](https://github.com/byu-matrix-lab/torchlingo/issues)
 
 ## License

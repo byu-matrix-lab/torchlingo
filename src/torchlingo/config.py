@@ -193,7 +193,7 @@ SP_CHARACTER_COVERAGE = 1.0
 SP_NORMALIZATION_RULE_NAME = "nmt_nfkc"
 # SP_NORMALIZATION_RULE_NAME: str
 #   - Type: str
-#   - Choices: "nmt_nfkc", "identity", "nfc", "nfkc", "nfd", "nfkd"
+#   - Choices: "nmt_nfkc", "nfkc", "nmt_nfkc_cf", "nfkc_cf", "identity"
 #   - Default: "nmt_nfkc"
 #   - Description: Unicode normalization rule applied during SentencePiece training/inference.
 #     "nmt_nfkc" is standard for NMT. See SentencePiece documentation for details.
@@ -680,7 +680,7 @@ LENGTH_PENALTY = 0.6
 #   - Typical range: 0.0 to 2.0
 #   - Default: 0.6
 #   - Description: Length penalty exponent in beam search scoring. Higher values
-#     favor shorter translations.
+#     favor longer translations.
 #     A penalty of 0.0 = no length bias; 1.0 = linear length normalization.
 
 USE_GREEDY = False
@@ -1137,7 +1137,7 @@ class Config:
             print(f"{key:30s}: {value}")
         print("=" * 80)
 
-    def copy(self):
+    def copy(self) -> "Config":
         """Return a deep copy of this config.
 
         Modifications to the copy do not affect the original.

@@ -33,6 +33,7 @@ notes/
                                    with the roadmap; Cowork renders them for the page
   TORCHLINGO_VS_OPENNMT.md         competitive assessment
   NOTEBOOK_LIBRARY_REVIEW.md       which notebook code belongs in the library, Nov 2026
+  MULTILINGUAL_DESIGN.md           a proposal, partly built; Task #418 decides the rest
   EVAL_CHRF_TER_TRANSPOSE_BUG.md   a bug report; delete when PR #58 merges
   reports/
     README.md                      what belongs here, and the generate-from-JSON rule

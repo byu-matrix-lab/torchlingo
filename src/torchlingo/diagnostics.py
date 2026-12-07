@@ -52,7 +52,7 @@ from torch import nn
 
 # Defaults chosen to sit well clear of both the healthy and the broken case on
 # the tutorial 6 task, where a working model reaches a train/validation gap of
-# -0.167 and a memorizing one +1.084. They are smoke-detector thresholds, not
+# -0.057 and a memorizing one +0.979. They are smoke-detector thresholds, not
 # precise boundaries: anything landing between is worth looking at by hand.
 DEFAULT_MIN_DROP = 0.05
 DEFAULT_MAX_GAP = 0.30

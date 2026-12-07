@@ -99,9 +99,9 @@ becomes a measurable number instead of a heatmap you squint at:
 ```
 configuration            val loss   alignment acc
 ----------------------------------------------------------------
-no attention               1.1031             n/a
-dot (Luong)                0.6801           98.4%
-additive (Bahdanau)        0.6533           93.6%
+no attention               1.1082             n/a
+dot (Luong)                0.6826           98.2%
+additive (Bahdanau)        0.6531           94.0%
 ```
 
 Chance is about 12.5% on that task.

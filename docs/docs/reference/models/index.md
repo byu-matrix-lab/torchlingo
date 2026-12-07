@@ -62,6 +62,14 @@ flowchart LR
 
     [:octicons-arrow-right-24: Positional Reference](positional.md)
 
+-   :material-eye:{ .lg .middle } **Attention**
+
+    ---
+
+    The LSTM decoder's two attention scorers.
+
+    [:octicons-arrow-right-24: Attention Reference](attention.md)
+
 </div>
 
 ## Quick Start
@@ -103,20 +111,25 @@ logits = model(src_batch, tgt_batch)
 
 ## Common Interface
 
-Both models share a similar interface:
+Both models are trained and decoded with the same calls:
 
 ```python
+from torchlingo.inference import translate_batch
+
 # Training forward pass
 logits = model(src, tgt)  # [batch, tgt_len, vocab_size]
 
-# Encode only (for inference)
-memory = model.encode(src)  # [batch, src_len, d_model]
-
-# Decode with memory (for inference)
-logits = model.decode(tgt, memory)
+# Translate
+translate_batch(model, ["Good morning."], src_vocab, tgt_vocab)
 ```
 
+Underneath, they differ. The Transformer has `encode` and `decode`; the LSTM has `encode_source`,
+`decode_prefix` and `decode_step`, because it carries a hidden state from one token to the next. Each
+model's page describes its own.
+
 ## Model Sizing Guide
+
+The parameter counts are for vocabularies of 10,000 on each side. A larger vocabulary adds to them.
 
 ### Tiny (Testing/Demo)
 
@@ -127,7 +140,7 @@ config = Config(
     num_encoder_layers=1,
     num_decoder_layers=1,
 )
-# ~500K parameters
+# about 2.5M parameters
 ```
 
 ### Small (Learning)
@@ -139,7 +152,7 @@ config = Config(
     num_encoder_layers=4,
     num_decoder_layers=4,
 )
-# ~15M parameters
+# about 19M parameters
 ```
 
 ### Medium (Production)
@@ -151,29 +164,22 @@ config = Config(
     num_encoder_layers=6,
     num_decoder_layers=6,
 )
-# ~65M parameters
+# about 59M parameters
 ```
 
 ## Saving and Loading
 
+`train_model(..., val_loader=val_loader, save_dir="best")` saves the best model as it trains, in one
+file with its settings and vocabularies. One call brings it all back:
+
 ```python
-import torch
+from torchlingo.checkpoint import load_model
 
-# Save model
-torch.save(model.state_dict(), "model.pt")
-
-# Load model
-model = SimpleTransformer(src_vocab_size, tgt_vocab_size)
-model.load_state_dict(torch.load("model.pt"))
-
-# For complete checkpoints (recommended)
-torch.save({
-    'model_state_dict': model.state_dict(),
-    'optimizer_state_dict': optimizer.state_dict(),
-    'epoch': epoch,
-    'loss': loss,
-}, "checkpoint.pt")
+model, src_vocab, tgt_vocab = load_model("best/model_best.pt")
 ```
+
+If you wrote your own training loop, `save_checkpoint` writes the same kind of file. See
+[Model Checkpoints](../checkpoint.md).
 
 ## GPU Usage
 

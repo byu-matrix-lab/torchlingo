@@ -467,6 +467,18 @@ def train_model(
         tb_dir.mkdir(parents=True, exist_ok=True)
         writer = SummaryWriter(log_dir=str(tb_dir))
 
+    # num_steps ends a run however many epochs were asked for. Say so before the hours are
+    # spent: a run cut short otherwise looks like one that finished.
+    batches = len(train_loader)
+    steps_per_epoch = -(-batches // accumulation_steps)  # rounded up
+    planned_steps = num_epochs * steps_per_epoch
+    if cfg.num_steps and planned_steps > cfg.num_steps:
+        print(
+            f"Note: {num_epochs} epochs are {planned_steps:,} steps, but training stops at "
+            f"{cfg.num_steps:,}, in epoch {-(-cfg.num_steps // steps_per_epoch)}. To train "
+            "every epoch, add num_steps=10**9 to your Config."
+        )
+
     for epoch in range(start_epoch, num_epochs):
         model.train()
         total_train = 0.0

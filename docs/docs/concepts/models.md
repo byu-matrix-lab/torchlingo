@@ -6,20 +6,20 @@ TorchLingo provides two sequence-to-sequence architectures: a classic **LSTM** m
 
 Worth knowing before anything else, because it means the paper you were assigned describes the code you are running.
 
-**`SimpleTransformer` is the Transformer of Vaswani et al. (2017)** — ["Attention Is All You Need"](https://arxiv.org/abs/1706.03762). Not a variant and not a cut-down teaching model: the same encoder–decoder shape, multi-head scaled dot-product attention, sinusoidal positional encoding, and embeddings scaled by √`d_model`. **"Simple" describes the implementation, not the architecture** — the code is written to be read, and the model it builds is the standard one. Every Marian, OpenNMT or Fairseq tutorial you find online is describing the same family.
+**`SimpleTransformer` is the Transformer of Vaswani et al. (2017)** — ["Attention Is All You Need"](https://arxiv.org/abs/1706.03762). Not a cut-down teaching model: the same encoder–decoder shape, multi-head scaled dot-product attention, sinusoidal positional encoding, and embeddings scaled by √`d_model`. **"Simple" describes the implementation, not the architecture** — the code is written to be read, and the model it builds is the standard one. (One default differs from the paper for now: [how the embeddings start](#how-the-embeddings-start-use-embedding_initscaled). Pass `embedding_init="scaled"` to match it.) Every Marian, OpenNMT or Fairseq tutorial you find online is describing the same family.
 
 `SimpleSeq2SeqLSTM` is the earlier encoder–decoder family that the Transformer replaced — Sutskever et al. (2014), with optional Bahdanau-style attention on top.
 
 ### The two configurations you will meet
 
-The library's defaults are **Transformer-base**, the paper's own configuration, exactly:
+The library's default size is **Transformer-base**, the paper's own, and it is what CS 479 trains:
 
-| | `d_model` | heads | layers | `d_ff` | parameters |
+| | `d_model` | heads | layers | `d_ff` | parameters, at 8,000 pieces |
 |---|---|---|---|---|---|
-| **Library default** = Vaswani base | 512 | 8 | 6 + 6 | 2048 | 56,436,544 |
-| **CS 479 / Assignment 8** | 256 | 8 | 3 + 3 | 1024 | 11,682,624 |
+| **Library default** = Vaswani base = **CS 479's Assignments 8 and 9** | 512 | 8 | 6 + 6 | 2048 | 56,436,544 |
+| **A smaller model**, for comparison | 256 | 8 | 3 + 3 | 1024 | 11,682,624 |
 
-The course configuration is roughly half-scale in width and depth, which puts it at about a fifth of the parameters. That is not a compromise on principle — it is what fits comfortably in a Colab session alongside a corpus, and it trains in tens of minutes rather than hours.
+The smaller one is half-scale in width and depth, which puts it at about a fifth of the parameters. A larger vocabulary adds to both, because each word has its own embedding.
 
 **Both are the same architecture.** Nothing in the model code changes between them.
 
@@ -29,16 +29,16 @@ This is the part worth carrying away, and it is measured rather than asserted �
 
 | training pairs | 11.7M model | 56.4M model | difference |
 |---|---|---|---|
-| 25,000 | 9.55 | 9.24 | **−0.31** |
-| 50,000 | 13.68 | 13.62 | **−0.06** |
-| 100,000 | 15.95 | 17.79 | **+1.84** |
-| 800,000 | 17.15 | 24.00 | **+6.85** |
+| 25,000 | 15.47 | 14.82 | **−0.65** |
+| 50,000 | 21.82 | 21.21 | **−0.61** |
+| 100,000 | 28.81 | 29.77 | **+0.96** |
+| 800,000 | 33.02 | 40.35 | **+7.33** |
 
-BLEU, greedy decoding, German–English.
+BLEU, greedy decoding, English to German, with `embedding_init="scaled"`. At 800,000 pairs both models used up the step budget, so those two scores are floors.
 
 **Below about 50,000 pairs the larger model is not better.** It has more capacity than the data can teach, and both models converged, so neither was short of training. From 100,000 pairs upward the larger model pulls away and keeps pulling away.
 
-So the honest answer to "which model should I use?" is *it depends on how much data you have*, and the two questions cannot be separated. The same 48× increase in corpus size is worth about **+1 BLEU** to a 1.8M-parameter model, **+7** at 11.7M, and **+15** at 56.4M.
+So the honest answer to "which model should I use?" is *it depends on how much data you have*, and the two questions cannot be separated. The same 48× increase in corpus size is worth about **+3 BLEU** to a 1.8M-parameter model, **+18** at 11.7M, and **+25** at 56.4M.
 
 ## The Encoder-Decoder Framework
 
@@ -231,8 +231,9 @@ more stably and usually needs no learning-rate warmup. If you are comparing Torc
 modern reference implementation and the training curves disagree, this is one of the first
 differences to check — and now you can just switch it rather than read about it.
 
-At the three-layer depth this course uses, the stability difference that motivated pre-norm
-barely arises, so the default costs you nothing. It matters at twelve layers and more.
+At the six-layer depth this course uses, post-norm trains well with the warmup that TorchLingo's
+schedule already has. The stability difference that motivated pre-norm matters most in deeper
+stacks, at twelve layers and more.
 
 Either way it is selectable through the config too, so a sweep need not touch the call site:
 
@@ -256,8 +257,8 @@ decides how loudly word order is heard at the beginning of training:
 | `"scaled"` | N(0, 1/d_model), as in *Attention Is All You Need* | spread 1 | as loud as the words |
 
 With `"pytorch"`, the model has to shrink its own embeddings before it can use word order,
-and that costs training time it never gets back. On 100,000 English–German pairs at A8's
-model size, `"scaled"` nearly doubled test BLEU in the same number of steps
+and that costs training time it never gets back. On 100,000 English–German pairs, with
+the 11.7M model above, `"scaled"` nearly doubled test BLEU in the same number of steps
 ([the measurement](https://github.com/byu-matrix-lab/torchlingo/blob/main/notes/reports/embedding-init.md)).
 
 ```python
@@ -389,17 +390,16 @@ flowchart TD
 | **Inference speed** | Fast | Medium |
 | **Memory usage** | O(n) | O(n²) |
 | **Long sequences** | Struggles | Handles well |
-| **Minimum data** | ~5K pairs | ~50K pairs (measured — see below) |
+| **Useful from about** | a few thousand pairs (a rule of thumb) | 50,000 pairs (measured, below) |
 
-The Transformer figure is now backed by a measurement rather than folklore: at 25,000 pairs the
-course model reaches 9.55 BLEU, at 50,000 it reaches 13.68, and 50,000 is also the point below
-which extra model capacity stops helping at all. So "about 50,000" is where a Transformer starts
-repaying itself on this language pair.
+The Transformer figure comes from the table above: the 56.4M model scores 14.8 BLEU on 25,000
+pairs, 21.2 on 50,000 and 29.8 on 100,000. Below 50,000 pairs, extra model capacity does not help
+at all.
 
 ### Configuration Examples
 
-The first two are illustrative. The third is the library default and, as noted above, Vaswani
-base exactly.
+The third is the library default, and what Assignments 8 and 9 train. Add
+`embedding_init="scaled"` to any of them before you train.
 
 #### Tiny Model (Demo/Testing)
 
@@ -412,14 +412,14 @@ config = Config(
     num_decoder_layers=2,
     d_ff=512,
 )
-# ~1M parameters, trains in seconds
+# about 1M parameters with a vocabulary of a few hundred words; about 4M with 8,000
 ```
 
 A model this small is for checking that your pipeline runs, not for translating. Measured at
-`d_model=64`: **48× more data moves BLEU by one point**, because the capacity, not the corpus,
-is the limit.
+`d_model=64`: **48× more data moves BLEU by about three points**, because the capacity, not the
+corpus, is the limit.
 
-#### Course Model (CS 479, Assignment 8)
+#### Smaller Model
 
 ```python
 config = Config(
@@ -432,10 +432,9 @@ config = Config(
 # 11,682,624 parameters; about 40 minutes on an A100 for 100,000 pairs
 ```
 
-This is what Assignment 8 trains, and what the numbers in the benchmark report are for unless
-they say otherwise. It fits a Colab session.
+As good as the next one on 50,000 pairs or fewer, at a fifth of the size.
 
-#### Transformer-base (the library default)
+#### Transformer-base (the library default, and CS 479's model)
 
 ```python
 config = Config(
@@ -448,43 +447,65 @@ config = Config(
 # 56,436,544 parameters; about 2 hours on an A100 for 800,000 pairs
 ```
 
-Worth it once you have **100,000 pairs or more** — below that it buys nothing. Whether it fits a
-free Colab session has not been measured.
+Worth it once you have **100,000 pairs or more**; on 50,000 or fewer it buys nothing. It fits a
+Colab T4 at Assignment 8's settings: a peak of 9.75 GiB of the T4's 14.6. Pass `use_amp=True` to
+`train_model` there: it trains about three times faster, in less memory
+([the measurement](https://github.com/byu-matrix-lab/torchlingo/blob/main/notes/reports/colab-t4.md)).
 
 ## Model Methods
 
 ### Common Interface
 
-Both models share a similar interface:
+Both models share the training call:
 
 ```python
-# Forward pass (training)
 logits = model(src_batch, tgt_batch)
-
-# Encode only (for inference)
-memory = model.encode(src_batch)
-
-# Decode step (for inference)  
-output = model.decode(tgt_batch, memory)
 ```
+
+To translate, call `translate_batch`, which takes either model:
+
+```python
+from torchlingo.inference import translate_batch
+
+translations = translate_batch(model, ["hello world"], src_vocab, tgt_vocab)
+```
+
+Underneath, the two decode differently. `SimpleTransformer` has `encode` and `decode`. **`decode`
+does not hide later words by itself**, as `model(src, tgt)` does, so pass it a causal mask:
+
+```python
+from torchlingo.models.transformer_simple import create_causal_mask
+
+memory = model.encode(src_batch)
+mask = create_causal_mask(tgt_batch.size(1), tgt_batch.device)
+output = model.decode(tgt_batch, memory, tgt_mask=mask)
+```
+
+`SimpleSeq2SeqLSTM` has `encode_source` and `decode_prefix` instead.
 
 ### Saving and Loading
 
+Let `train_model` save the model and `load_model` rebuild it. The file holds the model's settings
+and its vocabularies beside the weights, and weights alone are not enough to translate with:
+
 ```python
-import torch
+from pathlib import Path
 
-# Save
-torch.save(model.state_dict(), "model.pt")
+from torchlingo.checkpoint import load_model
+from torchlingo.training import train_model
 
-# Load
-model.load_state_dict(torch.load("model.pt"))
+train_model(model, train_loader, val_loader, save_dir=Path("my-model"))
+model, src_vocab, tgt_vocab = load_model("my-model/model_best.pt")
 ```
 
 ## Under the Hood
 
 ### Embedding Scaling
 
-TorchLingo scales embeddings by √d_model to prevent values from getting too small:
+TorchLingo multiplies embeddings by √d_model, as the paper does. The factor is meant for embeddings
+that start small, which is what `embedding_init="scaled"` gives; with the default start they come
+out far larger than the position signal
+([why that matters](#how-the-embeddings-start-use-embedding_initscaled)):
 
 ```python
 # In SimpleTransformer

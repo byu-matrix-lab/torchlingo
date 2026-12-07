@@ -59,8 +59,9 @@ model = SimpleTransformer(len(src_vocab), len(tgt_vocab), config=config)
 model.load_state_dict(load_checkpoint(path)["model_state_dict"])
 ```
 
-`load_model` refuses such a file with that instruction rather than guessing the
-settings.
+`load_model` also reads such a file if you give it what the file lacks:
+`load_model(path, config=config, src_vocab=src_vocab, tgt_vocab=tgt_vocab)`. Without them it
+raises, rather than guessing the settings.
 
 ## API
 

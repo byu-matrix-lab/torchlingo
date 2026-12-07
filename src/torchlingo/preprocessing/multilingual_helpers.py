@@ -4,7 +4,10 @@ Extends the basic bidirectional EN↔X support to handle multiple target
 languages in a single model (e.g., EN→{ES, FR, DE, ...}).
 """
 
+from __future__ import annotations
+
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -12,7 +15,10 @@ from ..config import Config, get_default_config
 from .base import load_data, save_data
 from .multilingual import add_language_tags
 
-# Default language tags following mBART/M2M-100 convention
+if TYPE_CHECKING:
+    from ..data_processing.vocab import BaseVocab
+
+# Default language tags, in the <2xx> form of Johnson et al. (2017)
 DEFAULT_LANGUAGE_TAGS = {
     "es": "<2es>",  # Spanish
     "fr": "<2fr>",  # French
@@ -262,7 +268,7 @@ def save_multilingual_splits(
     print(f"Saved multilingual splits to {output_dir}/")
 
 
-def get_language_tags_from_vocab(vocab) -> list[str]:
+def get_language_tags_from_vocab(vocab: BaseVocab) -> list[str]:
     """Extract language tags from vocabulary.
 
     Scans vocabulary for tokens matching the language tag pattern <2X>, where
@@ -312,7 +318,7 @@ def get_language_tags_from_vocab(vocab) -> list[str]:
 
 
 def ensure_language_tags_in_vocab(
-    vocab,
+    vocab: BaseVocab,
     language_codes: list[str],
     language_tags: dict[str, str] | None = None,
 ) -> None:

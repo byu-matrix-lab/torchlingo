@@ -339,12 +339,13 @@ def fine_tune(
 ) -> CheckpointState:
     """Fine-tune NLLB on pairs with their language codes, resumably; keep the best checkpoint.
 
-    The loop Tutorial 9 writes out, for notebooks whose lesson is elsewhere: Adafactor, whose
+    The loop A14 and Tutorial 9 call, so that their lesson stays in view: Adafactor, whose
     small state keeps a checkpoint near the size of the weights (Adam's made each one about
     7 GB for NLLB's 600M parameters); gradient accumulation; bfloat16 arithmetic where the GPU
     computes in it natively (not a T4, which runs float32); and a
-    :class:`~torchlingo.training_checkpoint.TrainingCheckpointer`, so a dropped session resumes, and a finished run is not repeated. The data order is seeded per pass
-    over the training set, so a resumed run sees the batches an uninterrupted one would.
+    :class:`~torchlingo.training_checkpoint.TrainingCheckpointer`, so a dropped session resumes,
+    and a finished run is not repeated. The data order is seeded per pass over the training
+    set, so a resumed run sees the batches an uninterrupted one would.
 
     Args:
         model: NLLB, in float32, on ``device``. Left holding the best checkpoint's weights.

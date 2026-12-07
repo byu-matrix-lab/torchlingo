@@ -73,12 +73,15 @@ frame = pd.read_csv("data/example.tsv", sep="\t")
 report = diagnose_alignment(frame)
 
 print(report)
-# AlignmentReport(length_correlation=0.9694, anchor_agreement=0.4102,
-#                 scorable_rows=36821, rows=73082)
+# AlignmentReport(length_correlation=0.9691, anchor_agreement=0.3853,
+#                 scorable_rows=2388, rows=86430)
 
 if not report.looks_aligned():
     raise SystemExit(f"corpus looks misaligned: {report}")
 ```
+
+It scores the anchors on a sample of the rows. Pass `sample=None` to use them all: on this corpus that
+gives an agreement of 0.41 over 43,690 scorable rows.
 
 ### Custom column names
 

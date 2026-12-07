@@ -2,8 +2,6 @@
 
 In this guide, we'll build a complete English→Spanish translation pipeline from scratch. By the end, you'll understand every component of a neural machine translation system.
 
-<!-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/byu-matrix-lab/torchlingo/blob/main/docs/docs/tutorials/03-train-tiny-model.ipynb) -->
-
 ## Prerequisites
 
 - Basic Python knowledge
@@ -17,20 +15,16 @@ In this guide, we'll build a complete English→Spanish translation pipeline fro
 
 The easiest way to follow this tutorial is in Google Colab:
 
-1. Click the "Open in Colab" badge above
-2. Go to **Runtime → Change runtime type → GPU** (for faster training)
-3. Run this setup cell:
+1. Open a [new Colab notebook](https://colab.research.google.com/#create=true). The example is tiny,
+   so it needs no GPU.
+2. Run this setup cell, then paste the code below into cells as you read:
 
 ```python
 # Install TorchLingo
 %pip install torchlingo
 
-# Verify GPU is available
 import torch
 print(f"PyTorch version: {torch.__version__}")
-print(f"CUDA available: {torch.cuda.is_available()}")
-if torch.cuda.is_available():
-    print(f"GPU: {torch.cuda.get_device_name(0)}")
 ```
 
 ## Overview
@@ -94,10 +88,12 @@ print(df.head())
 
 Output:
 ```
-                     src                   tgt
-0            Hello world         Hola mundo
-1    How are you today?   ¿Cómo estás hoy?
-2          Good morning!      ¡Buenos días!
+                   src                tgt
+0          hello world         hola mundo
+1         hello friend         hola amigo
+2         good morning        buenos días
+3  good morning friend  buenos días amigo
+4      thank you world      gracias mundo
 ```
 
 ## Part 2: Building a Vocabulary
@@ -116,7 +112,7 @@ Neural networks work with numbers, not text. We need to:
 from torchlingo.data_processing import SimpleVocab
 
 # Create a vocabulary
-vocab = SimpleVocab()
+vocab = SimpleVocab(min_freq=1)  # Keep every word; the default, 2, drops words seen once
 
 # Build from sentences
 sentences = ["Hello world", "How are you", "Hello friend"]
@@ -128,7 +124,7 @@ print(f"Token to index: {vocab.token2idx}")
 
 Output:
 ```
-Vocabulary size: 8
+Vocabulary size: 10
 Token to index: {'<pad>': 0, '<unk>': 1, '<sos>': 2, '<eos>': 3, 'Hello': 4, 'world': 5, 'How': 6, 'are': 7, 'you': 8, 'friend': 9}
 ```
 
@@ -268,8 +264,8 @@ for epoch in range(5):
 
 ### What's Happening Here?
 
-1. **`tgt_input`**: We feed the decoder "[SOS] The cat" 
-2. **`tgt_output`**: We expect it to predict "The cat [EOS]"
+1. **`tgt_input`**: We feed the decoder "[SOS] El gato"
+2. **`tgt_output`**: We expect it to predict "El gato [EOS]"
 3. **Loss**: Measures difference between predicted and actual words
 4. **Backward**: Computes how to adjust weights to reduce loss
 5. **Optimizer step**: Actually adjusts the weights
@@ -279,6 +275,8 @@ for epoch in range(5):
 Once trained, we can translate new sentences:
 
 ```python
+from torchlingo.models.transformer_simple import create_causal_mask
+
 def translate(model, sentence, src_vocab, tgt_vocab, max_len=50):
     """Translate a single sentence using greedy decoding."""
     model.eval()  # Switch to evaluation mode
@@ -296,9 +294,12 @@ def translate(model, sentence, src_vocab, tgt_vocab, max_len=50):
     
     for _ in range(max_len):
         tgt_tensor = torch.tensor([output_indices])
+        # Hide later positions from each position, as in training. Without this
+        # mask the loop still runs, but the translations get worse.
+        tgt_mask = create_causal_mask(tgt_tensor.size(1), tgt_tensor.device)
         
         with torch.no_grad():
-            logits = model.decode(tgt_tensor, memory)
+            logits = model.decode(tgt_tensor, memory, tgt_mask=tgt_mask)
         
         # Pick the most likely next token
         next_token = logits[0, -1, :].argmax().item()
@@ -311,25 +312,23 @@ def translate(model, sentence, src_vocab, tgt_vocab, max_len=50):
     return tgt_vocab.decode(output_indices, skip_special_tokens=True)
 
 # Try it!
-result = translate(model, "Hello world", dataset.src_vocab, dataset.tgt_vocab)
+result = translate(model, "hello world", dataset.src_vocab, dataset.tgt_vocab)  # lower case, as in the data
 print(f"Translation: {result}")
 ```
 
 ## Part 7: Saving and Loading
 
-Don't lose your trained model!
+Don't lose your trained model! Save it with its vocabularies, because the weights alone do not say
+which word each number means:
 
 ```python
-# Save
-torch.save({
-    'model_state_dict': model.state_dict(),
-    'src_vocab': dataset.src_vocab,
-    'tgt_vocab': dataset.tgt_vocab,
-}, 'my_translator.pt')
+from torchlingo.checkpoint import load_model, save_checkpoint
 
-# Load
-checkpoint = torch.load('my_translator.pt')
-model.load_state_dict(checkpoint['model_state_dict'])
+# Save
+save_checkpoint('my_translator.pt', model, src_vocab=dataset.src_vocab, tgt_vocab=dataset.tgt_vocab)
+
+# Load, in this session or a new one
+model, src_vocab, tgt_vocab = load_model('my_translator.pt', device='cpu')
 ```
 
 ## Summary

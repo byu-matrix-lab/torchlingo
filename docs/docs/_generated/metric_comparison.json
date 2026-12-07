@@ -9,34 +9,34 @@
   "held_out": {
     "greedy": {
       "bleu": {
-        "score": 7.17,
+        "score": 22.46,
         "higher_is_better": true,
         "counts": "word n-grams, 1 to 4"
       },
       "chrf": {
-        "score": 29.83,
+        "score": 49.01,
         "higher_is_better": true,
-        "counts": "character n-grams, plus word n-grams up to order 2"
+        "counts": "character n-grams, 1 to 6"
       },
       "ter": {
-        "score": 90.2,
+        "score": 63.22,
         "higher_is_better": false,
         "counts": "edits per reference word"
       }
     },
     "beam": {
       "bleu": {
-        "score": 9.33,
+        "score": 23.78,
         "higher_is_better": true,
         "counts": "word n-grams, 1 to 4"
       },
       "chrf": {
-        "score": 30.09,
+        "score": 49.98,
         "higher_is_better": true,
-        "counts": "character n-grams, plus word n-grams up to order 2"
+        "counts": "character n-grams, 1 to 6"
       },
       "ter": {
-        "score": 80.36,
+        "score": 60.47,
         "higher_is_better": false,
         "counts": "edits per reference word"
       }
@@ -59,9 +59,9 @@
         "counts": "word n-grams, 1 to 4"
       },
       "chrf": {
-        "score": 78.4,
+        "score": 76.97,
         "higher_is_better": true,
-        "counts": "character n-grams, plus word n-grams up to order 2"
+        "counts": "character n-grams, 1 to 6"
       },
       "ter": {
         "score": 16.67,
@@ -70,5 +70,5 @@
       }
     }
   },
-  "bleu_signature": "not recorded"
+  "bleu_signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0"
 }

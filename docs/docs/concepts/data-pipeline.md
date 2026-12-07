@@ -97,20 +97,9 @@ print(df.head())
 2  How are you?     ¿Cómo estás?
 ```
 
-Under the hood:
-
-```python
-def load_data(filepath, format=None):
-    """Auto-detect format and load appropriately."""
-    if format == "tsv":
-        return pd.read_csv(filepath, sep="\t")
-    elif format == "csv":
-        return pd.read_csv(filepath)
-    elif format == "parquet":
-        return pd.read_parquet(filepath)
-    elif format == "json":
-        return pd.read_json(filepath, lines=True)
-```
+It reads every column as text, and it keeps a sentence that is just "NA" or "null". Plain
+`pd.read_csv` turns those into missing values, and the pair would then be dropped. So load your data
+with `load_data` rather than with pandas directly.
 
 ## Step 3: Data Cleaning
 
@@ -172,9 +161,12 @@ frame = pd.read_csv("data/example.tsv", sep="\t")
 report = diagnose_alignment(frame)
 
 print(report.length_correlation)   # 0.97 for parallel text
-print(report.anchor_agreement)     # 0.41 on this corpus
+print(report.anchor_agreement)     # 0.39 on this corpus's first 5,000 rows
 print(report.looks_aligned())      # True
 ```
+
+By default it checks the first 5,000 rows, which is enough to tell. Pass `sample=None` to check them
+all, as the table below does.
 
 #### What the numbers look like
 
@@ -430,9 +422,9 @@ Sentences have different lengths, but tensors must be rectangular. `collate_fn` 
 
 # After collate (padded to same length):
 [
-    [2, 5,  6,  0,  0, 3],  # Padded with 0s
+    [2, 5,  6,  3,  0, 0],  # Padded with 0s, after <eos>
     [2, 7,  8,  9, 10, 3],  # No padding needed
-    [2, 11, 0,  0,  0, 3],  # Padded with 0s
+    [2, 11, 3,  0,  0, 0],  # Padded with 0s
 ]
 ```
 
@@ -441,14 +433,15 @@ Sentences have different lengths, but tensors must be rectangular. `collate_fn` 
 For efficiency, group similar-length sequences together:
 
 ```python
-from torchlingo.data_processing import BucketBatchSampler, create_dataloaders
+from torchlingo.data_processing import create_dataloaders
 
-# Automatic bucket boundaries
-train_loader, val_loader = create_dataloaders(
+# Automatic bucket boundaries. It returns the loaders and the vocabularies it built.
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
     train_file="data/train.tsv",
     val_file="data/val.tsv",
     batch_size=32,
     use_bucketing=True,
+    num_workers=0,   # worker processes cost start-up time and rarely help here
 )
 ```
 
@@ -480,24 +473,20 @@ Here's the full data pipeline:
 
 ```python
 from torchlingo.config import Config
-from torchlingo.data_processing import NMTDataset, create_dataloaders
+from torchlingo.data_processing import create_dataloaders
 
 # Configure
 config = Config(
     batch_size=32,
     max_seq_length=128,
     min_freq=2,
+    num_workers=0,
 )
 
-# Create dataset
-train_dataset = NMTDataset("data/train.tsv", config=config)
-
-# Create data loaders
-train_loader, val_loader = create_dataloaders(
+# Load both files, build the vocabularies from the training file only, and batch
+train_loader, val_loader, src_vocab, tgt_vocab = create_dataloaders(
     train_file="data/train.tsv",
     val_file="data/val.tsv",
-    src_vocab=train_dataset.src_vocab,
-    tgt_vocab=train_dataset.tgt_vocab,
     config=config,
 )
 

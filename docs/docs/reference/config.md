@@ -31,9 +31,9 @@ model = SimpleTransformer(..., config=config)
       show_source: true
       members:
         - __init__
-        - clone
+        - copy
         - to_dict
-        - from_dict
+        - print
 
 ::: torchlingo.config.get_default_config
     options:
@@ -45,9 +45,11 @@ model = SimpleTransformer(..., config=config)
 
 | Parameter | Default | Description |
 | --------- | ------- | ----------- |
-| `data_dir` | `src/data` | Data files directory |
-| `checkpoint_dir` | `src/checkpoints` | Model checkpoints |
-| `output_dir` | `src/outputs` | Generated outputs |
+| `data_dir` | `data` | Data files directory |
+| `checkpoint_dir` | `checkpoints` | Model checkpoints |
+| `output_dir` | `outputs` | Generated outputs |
+
+All three are under `base_dir`, the folder you are working in.
 
 ### Data Settings
 
@@ -63,7 +65,6 @@ model = SimpleTransformer(..., config=config)
 | --------- | ------- | ----------- |
 | `min_freq` | `2` | Minimum token frequency |
 | `vocab_size` | `32000` | Target vocab size (SentencePiece) |
-| `use_sentencepiece` | `False` | Use subword tokenization |
 
 ### Special Tokens
 
@@ -88,6 +89,9 @@ model = SimpleTransformer(..., config=config)
 | `num_decoder_layers` | `6` | Decoder depth |
 | `d_ff` | `2048` | Feed-forward dimension |
 | `dropout` | `0.1` | Dropout rate |
+| `max_seq_length` | `512` | Longest sequence, in tokens; `NMTDataset` cuts longer ones |
+| `norm_first` | `False` | Normalize before each sublayer instead of after |
+| `embedding_init` | `"pytorch"` | How embeddings start: `"pytorch"`, or `"scaled"`, which the course notebooks use |
 
 ### LSTM Settings
 
@@ -96,7 +100,9 @@ model = SimpleTransformer(..., config=config)
 | `lstm_emb_dim` | `256` | Embedding dimension |
 | `lstm_hidden_dim` | `512` | Hidden dimension |
 | `lstm_num_layers` | `2` | Number of layers |
-| `lstm_dropout` | `0.1` | Dropout rate |
+| `lstm_dropout` | `0.2` | Dropout rate |
+| `lstm_attention` | `False` | Let the decoder attend over the encoder's outputs |
+| `lstm_attn_type` | `"dot"` | Scorer: `"dot"` or `"additive"` |
 
 ### Training Settings
 
@@ -104,11 +110,15 @@ model = SimpleTransformer(..., config=config)
 | --------- | ------- | ----------- |
 | `batch_size` | `64` | Batch size |
 | `learning_rate` | `1e-4` | Learning rate |
-| `max_seq_length` | `128` | Maximum sequence length |
-| `num_epochs` | `10` | Training epochs |
+| `num_steps` | `100000` | Training stops after this many optimizer steps, whatever `num_epochs` says; raise it for a long run on a large corpus |
+| `patience` | `10` | Training stops after this many validations in a row without a better loss |
+| `label_smoothing` | `0.1` | Label smoothing in the training loss |
 | `scheduler_type` | `"cosine"` | LR scheduler: `"cosine"`, `"plateau"`, `"transformer"`, `"noam"`, or `"none"` |
 | `scheduler_patience` | `3` | Validations without improvement before `plateau` scheduler halves the LR |
 | `warmup_steps` | `4000` | Warmup steps for `cosine`, `transformer`, and `noam` schedulers |
+
+The number of epochs is not a config setting: pass `num_epochs` to
+[`train_model`](training.md).
 
 ### Experiment Tracking (TensorBoard)
 
@@ -120,6 +130,18 @@ model = SimpleTransformer(..., config=config)
 | `log_interval` | `100` | Steps between logging metrics |
 | `val_interval` | `1000` | Steps between validation checks |
 | `save_interval` | `5000` | Steps between checkpoint saves |
+
+### Settings Nothing Reads
+
+`Config` accepts these and the library ignores them. Pass the argument instead, where there is one:
+
+| Field | Use instead |
+| ----- | ----------- |
+| `grad_clip` | `train_model(..., gradient_clip=1.0)` |
+| `use_sentencepiece`, `use_bucketing`, `bucket_boundaries` | the arguments of the same names to [`create_dataloaders`](data_processing/batching.md) |
+| `beam_size`, `length_penalty` | the arguments to [`translate_batch`](inference.md) |
+| `use_greedy` | `translate_batch(..., decode_strategy=...)` |
+| `tie_embeddings`, `use_compile`, `use_packed_projection`, `use_scaled_dot_product_attention` | not implemented |
 
 ## Examples
 
@@ -146,29 +168,19 @@ prod_config = Config(
 )
 ```
 
-### Cloning and Modifying
+### Copying and Modifying
 
 ```python
 base = get_default_config()
-experiment = base.clone()
+experiment = base.copy()
 experiment.learning_rate = 1e-5
 experiment.batch_size = 128
 ```
 
-### Saving and Loading
+### Recording What a Run Used
 
-```python
-import json
-
-# Save to JSON
-config = Config(batch_size=32)
-with open("config.json", "w") as f:
-    json.dump(config.to_dict(), f)
-
-# Load from JSON
-with open("config.json", "r") as f:
-    config = Config.from_dict(json.load(f))
-```
+`config.print()` prints every setting, to keep with a run's output. You do not need to save the
+config to reload a model: [`load_model`](checkpoint.md) reads the model's settings from its file.
 
 ## Module Constants
 

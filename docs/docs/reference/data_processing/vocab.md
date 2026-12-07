@@ -12,6 +12,7 @@ TorchLingo provides a common interface plus multiple implementations:
 | ----- | -------- |
 | `BaseVocab` | Abstract interface for encoding/decoding |
 | `SimpleVocab` | Simple whitespace tokenization, good for small datasets |
+| `CharVocab` | One token per character, for languages written without spaces |
 | `SentencePieceVocab` | Subword tokenization, handles rare words better |
 | `MeCabVocab` | Japanese morphological analysis (requires `fugashi`) |
 | `JiebaVocab` | Chinese word segmentation (requires `jieba`) |
@@ -30,8 +31,8 @@ from torchlingo.data_processing import (
     JiebaVocab,
 )
 
-# Simple vocabulary
-vocab: BaseVocab = SimpleVocab()
+# Simple vocabulary. The default min_freq, 2, would drop words seen only once
+vocab: BaseVocab = SimpleVocab(min_freq=1)
 vocab.build_vocab(["Hello world", "How are you"])
 indices = vocab.encode("Hello world", add_special_tokens=True)
 # [2, 4, 5, 3]  (SOS, Hello, world, EOS)
@@ -40,12 +41,12 @@ indices = vocab.encode("Hello world", add_special_tokens=True)
 sp_vocab = SentencePieceVocab("models/sp.model")
 indices = sp_vocab.encode("Hello world", add_special_tokens=True)
 
-# Japanese vocabulary (requires: pip install torchlingo[japanese])
+# Japanese vocabulary (requires: pip install "torchlingo[japanese]")
 jp_vocab = MeCabVocab(min_freq=1)
 jp_vocab.build_vocab(["私は学生です", "彼は先生です"])
 indices = jp_vocab.encode("私は学生です")
 
-# Chinese vocabulary (requires: pip install torchlingo[chinese])
+# Chinese vocabulary (requires: pip install "torchlingo[chinese]")
 zh_vocab = JiebaVocab(min_freq=1)
 zh_vocab.build_vocab(["我是学生", "他是老师"])
 indices = zh_vocab.encode("我是学生")
@@ -108,8 +109,8 @@ the same call replaces it with subword pieces.
       members:
         - __init__
         - __len__
-        - tokenize
-        - detokenize
+        - token_to_idx
+        - idx_to_token
         - encode
         - decode
 
@@ -148,7 +149,7 @@ the same call replaces it with subword pieces.
 ```python
 from torchlingo.data_processing import SimpleVocab
 
-vocab = SimpleVocab(min_freq=2)  # Ignore words appearing < 2 times
+vocab = SimpleVocab(min_freq=1)  # Keep every word, since this corpus is tiny
 
 sentences = [
     "The cat sat on the mat",
@@ -196,12 +197,11 @@ from torchlingo.data_processing import SentencePieceVocab
 # Load a pre-trained model
 sp = SentencePieceVocab("data/sp_model.model")
 
-# Tokenize (see subwords)
-tokens = sp.tokenize("unfortunately")
-print(tokens)  # ['▁un', 'fortun', 'ately']
-
 # Encode to indices
 indices = sp.encode("unfortunately", add_special_tokens=True)
+
+# See the subwords (which ones depends on the model)
+print(sp.indices_to_tokens(indices))  # e.g. ['<sos>', '▁un', 'fortun', 'ately', '<eos>']
 
 # Decode back
 text = sp.decode(indices, skip_special_tokens=True)
@@ -210,7 +210,7 @@ print(text)  # "unfortunately"
 
 ## Special Tokens
 
-Both vocabulary types reserve these special tokens:
+Every vocabulary type reserves these special tokens:
 
 | Token | Default Index | Purpose |
 | ----- | ------------- | ------- |
@@ -316,11 +316,11 @@ vocab_full = JiebaVocab(cut_all=True)  # Full segmentation mode
 
 ```bash
 # Japanese only
-pip install torchlingo[japanese]
+pip install "torchlingo[japanese]"
 
 # Chinese only
-pip install torchlingo[chinese]
+pip install "torchlingo[chinese]"
 
 # Both Japanese and Chinese
-pip install torchlingo[asian]
+pip install "torchlingo[asian]"
 ```

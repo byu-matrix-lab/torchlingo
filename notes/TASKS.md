@@ -68,7 +68,6 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #254 | **P3** | One way to wait for a GitHub run, shared by the scripts | **hyg** | Open — `promote_course.sh` and `land_pr.sh` each carry a loop, and four more were typed on Oct 16–17. Dec 4 added a case: a run that never starts (Eric: file it, P3) |
 | #255 | **P3** | `student_path.sh --at COMMIT`: run a notebook as it was | **hyg** | Open — showing a fix fails before and passes after took three hand extractions on Oct 16 |
 | #256 | **P3** | Check `TASKS.md` itself: duplicate entries, rows without bodies, empty sections | **hyg** | Open — the Oct 17 clean-up was mostly mechanical |
-| #89 | **P3** | Fail the docs build when a page is off-nav | **hyg** | Open |
 | #91 | **P3** | `metric_comparison.json` records no BLEU signature | **lib** | Open — nothing blocks it |
 | #249 | **P3** | Roadmap gap: what to do when training goes wrong | **lib** | Open — `concepts/training.md` has the loop, not batch size against learning rate or overfitting on a small corpus |
 | #250 | **P3** | Roadmap gap: model size against latency | **lib** | Open — what a student meets when a Colab session is slow |
@@ -99,6 +98,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #335 | **P4** | Two `Protocol`s for the model contracts | **lib** | Open — review R11. Decoding tests models five different ways; write `EncoderDecoder` and `RecurrentEncoderDecoder` once and use one `_model_kind` helper. Cost M. **Students now: no intended change**; error messages differ, and a student's own LSTM exposing only the four modules would stop decoding. Regression risk on every decode, guarded by the equivalence suite. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 | #331 | **P4** | `train_model` saves only where `save_dir` says | **lib** | Open — review R6. With a `val_loader` and no `save_dir` it silently writes `./checkpoints/model_best.pt` while `TrainResult.best_checkpoint` stays `None`; tutorials 4 and 6 take that path. Cost S. **Students now: changes behavior, outside the course notebooks.** Every course notebook that passes a `val_loader` also passes `save_dir` (A8, A9, A13), so none changes; tutorials 4 and 6 stop writing the stray file, and a Final Project that found and used `./checkpoints/model_best.pt` would lose it. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 | #336 | **P4** | Cut the public API nothing on a student's path reaches | **lib** | Open — review R12: five dead names, the multilingual pipeline, the config-file pipelines, MeCab and Jieba out of "Most Used", and `evaluate_model` made the one scoring call or cut. Two or three PRs by group. Cost M. **Students now: changes behavior, outside the notebooks.** No notebook uses any of these names (checked Nov 14), but a Final Project calling `split_data`, `evaluate_model`, the multilingual helpers, `MeCabVocab` or `JiebaVocab` would get an `ImportError`. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
+| #418 | **P4** | Decide whether to build the multilingual framework | **lib** | Open — Eric, Dec 7: keep the design plan where we can consider it. `notes/MULTILINGUAL_DESIGN.md` has it, with what is already built: Phases 1 and 2 nearly all are; Phase 3 (a language registry, a vocabulary wrapper, a multilingual dataset, `translate_multilingual`) is not. **Decide with Task #336**, which would cut the multilingual pipeline instead. Done when Eric has chosen one: if build, Phase 3 becomes its own tasks; if not, delete the plan |
 
 ## Task details
 
@@ -506,29 +506,6 @@ rather than today's two files.
 
 ## Docs and tutorials
 
-**#89 Fail the docs build when a page is off-nav**
-
-`mkdocs` reports off-nav pages at **INFO**, so `--strict` exits 0 while they sit unreachable.
-
-**Measured 2026-09-26, after #84 was fixed: 53 pages, 8 off-nav**, and the split is the whole
-design of the check — 5 are `_generated/*.md` snippets pulled in with `--8<--` includes and are
-*supposed* to be off-nav, while 3 are genuine orphans: `MULTILINGUAL_ANALYSIS.md`,
-`MULTILINGUAL_QUICKSTART.md`, `TESTING_GUIDE.md`.
-
-The trap has caught five pages across two PRs, and the second was noticed only because someone
-was auditing the first. That does not catch the third.
-
-**The exception list is the whole design problem.** `_generated/*.md` are *supposed* to be
-off-nav — they are snippet files pulled in with `--8<--` includes, not standalone pages — so a
-naive check cries wolf on five files immediately. They must be declared deliberately.
-
-`MULTILINGUAL_ANALYSIS.md`, `MULTILINGUAL_QUICKSTART.md` and `TESTING_GUIDE.md` are genuinely
-orphaned and predate all of this; decide whether they are nav pages or should leave the docs
-tree.
-
-**Done when** every page under `docs/docs/` is either in the nav or on a declared exception
-list, and the build fails when one is neither.
-
 **#66 Adopt `nltk.translate.gale_church`; split #29 into two different jobs**
 
 #29 conflated two goals that want different tools, and proposed hand-writing an algorithm that
@@ -593,7 +570,7 @@ and neither currently failing it:
   so they are not reaching the logger `--strict` gates on; they come from a markdown
   extension writing to its own. Worth establishing which, because it means `--strict`
   is a weaker gate than its name implies and other extension warnings are escaping it
-  too. Same shape as #89, one layer down.
+  too.
 
 **#51 The docs gate reports but does not block**
 
