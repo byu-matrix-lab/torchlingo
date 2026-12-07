@@ -179,9 +179,11 @@ the project is due Thursday. Please put both in the course's usual form.
 >   and your scoring code came from A6, pass `tokenize="flores200"` to `compute_bleu`. Without it, a
 >   good translation can score 0.
 
-**For Eric to decide:** whether the report's advice in Message 1 is enough for a student who cannot
-retrain by Thursday, and whether A13 write-ups already graded need another look where a student
-concluded that back-translation did not help.
+**Eric decided, Dec 7:**
+
+- A student who cannot retrain by Thursday may keep the results, report the epochs each model
+  finished, and explain the limit, as Message 1 says. That is enough.
+- A13 write-ups already graded do not get another look.
 
 ## Tasks moved
 
