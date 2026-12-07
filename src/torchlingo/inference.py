@@ -92,7 +92,7 @@ def _warn_if_large_beam_input(num_sentences: int) -> None:
         "written for readability rather than speed. For inputs this size use "
         "torchlingo.inference_fast.translate_batch, which produces "
         "identical output. Silence with "
-        "warnings.filterwarnings('ignore', module='torchlingo.inference').",
+        "warnings.filterwarnings('ignore', message='Beam decoding').",
         UserWarning,
         stacklevel=3,
     )

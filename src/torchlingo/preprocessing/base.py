@@ -191,7 +191,7 @@ def load_data(filepath: Path | str, format: str | None = None) -> pd.DataFrame:
         raise ValueError(f"Unsupported format: {format}")
 
 
-def save_data(df: pd.DataFrame, filepath: Path, format: str | None = None):
+def save_data(df: pd.DataFrame, filepath: Path | str, format: str | None = None):
     """Save a DataFrame to disk in the specified format.
 
     Creates parent directories as needed. Automatically detects format from
@@ -200,7 +200,7 @@ def save_data(df: pd.DataFrame, filepath: Path, format: str | None = None):
 
     Args:
         df (pd.DataFrame): DataFrame to save with src/tgt columns.
-        filepath (Path): Destination file path.
+        filepath (Path | str): Destination file path.
         format (str, optional): Output format ('tsv', 'csv', 'parquet', 'json').
             If None, inferred from file extension. Defaults to None.
 
@@ -216,6 +216,7 @@ def save_data(df: pd.DataFrame, filepath: Path, format: str | None = None):
         ...     save_data(frame, Path(tmp) / 'output.tsv')
         Saved 1 records to ...output.tsv
     """
+    filepath = Path(filepath)
     if format is None:
         format = filepath.suffix.lstrip(".")
     filepath.parent.mkdir(parents=True, exist_ok=True)
