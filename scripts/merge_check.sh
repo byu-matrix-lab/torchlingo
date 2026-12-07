@@ -26,7 +26,8 @@
 # each in an environment of its own (a shared environment exercises only the first install).
 # PR #329's COMET cell read a helper defined in the setup cell, and that check caught it only
 # after promotion, on `course` 6405a02 (fixed in PR #331): student_path.yml runs it on `course`,
-# which is too late. Task #273. About 35 s a notebook; it needs uv and the network. It installs
+# which is too late. Task #273. About 35 s a notebook, four at a time (MERGE_CHECK_JOBS sets how
+# many; Task #417); it needs uv and the network. It installs
 # TorchLingo from the merged commit, not from `course`, so one PR can carry a library change and
 # the notebook that uses it. Until Task #311 it installed from `course`, and A14's COMET fix took
 # two PRs and two landings, the function first and the notebook after its promotion.
@@ -71,6 +72,8 @@ KEEP=0
 STUDENT=1
 FRESH=0
 MAX_USING_NOTEBOOKS=6   # about a minute each
+# Install checks at once; each holds a Python environment, and for COMET a 2 GB model.
+INSTALL_JOBS="${MERGE_CHECK_JOBS:-4}"
 for arg in "$@"; do
   case "$arg" in
     --all) PREFLIGHT_ARGS+=("--all"); PREFLIGHT_KIND=preflight-all ;;
@@ -224,25 +227,45 @@ if [[ $STUDENT -eq 1 ]]; then
     echo "  install check     needs uv; install it, or pass --no-student to skip the check"
     STUDENT_STATUS=1
   else
-    # An export of the merged commit, so that building it cannot leave the worktree unclean.
-    EXPORT="$SCRATCH/merged-commit"
-    mkdir "$EXPORT" && git archive HEAD | tar -x -C "$EXPORT"
+    # The checks run side by side, up to $INSTALL_JOBS at once (Task #417): each mostly waits on
+    # downloads and installs, and one after another they cost 35 s apiece. Each job builds from
+    # its own export of the merged commit, never the worktree, so a build cannot leave the
+    # worktree unclean; and never a shared export, because pip builds a source directory in
+    # place (build/, *.egg-info) and two builds in one directory can collide. An export takes a
+    # quarter of a second. Results print in the notebooks' order once all are done, and only
+    # this shell records a pass, so no two jobs write the record at once. macOS's bash 3.2 has
+    # no `wait -n`, so the cap polls the running jobs.
+    PIDS=()
+    CHECKED=()
+    STARTED="$(date +%s)"
     for nb in "${NOTEBOOKS[@]}"; do
       STEM="$(basename "$nb" .ipynb)"
       if already_passed "install-$STEM"; then
         echo "  install check     skipped: passed recently on this tree  $nb"
         continue
       fi
-      STUDENT_LOG="$SCRATCH/student-$STEM.log"
-      if TORCHLINGO_SOURCE="$EXPORT" STUDENT_DIR="$SCRATCH/student-$STEM" \
-        scripts/student_path.sh --colab --install-only "$nb" > "$STUDENT_LOG" 2>&1; then
+      EXPORT="$SCRATCH/merged-commit-$STEM"
+      mkdir "$EXPORT" && git archive HEAD | tar -x -C "$EXPORT"
+      while [[ $(jobs -rp | wc -l) -ge $INSTALL_JOBS ]]; do sleep 1; done
+      TORCHLINGO_SOURCE="$EXPORT" STUDENT_DIR="$SCRATCH/student-$STEM" \
+        scripts/student_path.sh --colab --install-only "$nb" > "$SCRATCH/student-$STEM.log" 2>&1 &
+      PIDS+=("$!")
+      CHECKED+=("$nb")
+    done
+    for ((i = 0; i < ${#PIDS[@]}; i++)); do
+      nb="${CHECKED[$i]}"
+      STEM="$(basename "$nb" .ipynb)"
+      if wait "${PIDS[$i]}"; then
         echo "  install check     ok    $nb"
         record_tree_pass "$MERGED_TREE" "install-$STEM"
       else
-        echo "  install check     FAIL  $nb  (log: $STUDENT_LOG)"
+        echo "  install check     FAIL  $nb  (log: $SCRATCH/student-$STEM.log)"
         STUDENT_STATUS=1
       fi
     done
+    if [[ ${#PIDS[@]} -gt 1 ]]; then
+      echo "  install check     ${#PIDS[@]} notebooks in $(($(date +%s) - STARTED))s, up to $INSTALL_JOBS at once"
+    fi
   fi
 fi
 
