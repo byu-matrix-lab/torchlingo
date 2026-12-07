@@ -7,7 +7,8 @@ Learning Suite does. Asked of you:*
 1. *fill the T4 and L4 cells on the Which GPU to Use page and Lecture 3's slides 34 and 35
    (sections 3 and 4);*
 2. *check that nothing on the course side promises students an L4, A100 or G4 (section 5);*
-3. *check the assignment pages and decks against the notebook corrections in section 6.*
+3. *check the assignment pages and decks against the notebook corrections in section 6;*
+4. ***first, and urgent:** prepare the messages to the class in section 7 for Eric's approval.*
 
 *No announcement about the T4 or MTEval is needed. Eric used your draft for the T4 announcement on Friday, Dec 4, and has
 told the class about MTEval (section 1). You can close the announcement on your list.*
@@ -105,14 +106,22 @@ arrives it goes to `notes/reports/` and to you.
 ## 6. We reviewed all the documentation and notebooks; what touches the course side
 
 Students start their Final Projects from their own copies of the assignment notebooks. A correction
-to a notebook does not reach a copy. These three matter there, and we drafted a short note about them
-for Eric, who decides whether to send it:
+to a notebook does not reach a copy. These three matter there; section 7 has messages for the class:
 
 - **A8, A9, and A13 stopped at 100,000 training steps**, whatever number of epochs was asked for. At
   batch 64 and 35 epochs, that cuts short a run on more than about 183,000 pairs. All the pairs are
-  used, but for fewer passes. The notebooks now set `num_steps=10**9`. In A13 the augmented model has
-  more pairs than the baseline, so it was cut to fewer epochs, which could make back-translation look
-  less helpful than it is.
+  used, but for fewer passes. The notebooks now set `num_steps=10**9`.
+  - **The limit is as old as the library**: it is in the first upload, Jan 29, 2026. The A8, A9, and
+    A13 notebooks never overrode it, so every copy made before Dec 7 has it.
+  - **A8 and A9 at the 100,000-pair floor are not affected**: 35 epochs are about 54,700 steps. Where
+    the limit did apply, A8 against A9 is still close to even, since both have the same pairs and A9
+    runs A8's number of epochs.
+  - **A13 is the one to watch.** Its augmented model has the baseline's pairs plus the synthetic ones.
+    A student with 100,000 pairs who added 100,000 needs about 109,000 steps, and was cut off near
+    epoch 32 of 35. With 300,000 synthetic pairs, it was near epoch 16. That can make
+    back-translation look less helpful than it is.
+  - **Not every long run was hurt.** Training also stops by itself when the validation loss stops
+    improving, and a larger set needs fewer passes. We do not know how many students it reached.
 - **A14 reuses its saved translations.** A student who fine-tunes further must delete the four
   `test-a14-*.hyp` files before scoring again. The notebook now says so.
 - **The A6 homework said `compute_bleu` adapts to languages written without spaces. It does not**,
@@ -128,6 +137,51 @@ Also corrected, if a page or slide repeats them:
 - TER can be more than 100.
 
 **Please check** the A6, A8, A9, A13, and A14 pages and decks for any of these.
+
+## 7. Recommended messages to the class
+
+Eric asked for these. **He approves the wording and the sending.** Message 1 is the urgent one, since
+the project is due Thursday. Please put both in the course's usual form.
+
+**Message 1, to everyone, as soon as Eric approves it:**
+
+> **Check your Final Project's training length**
+>
+> If your project trains a model with code from the A8, A9, or A13 notebook, check this today.
+>
+> Those notebooks stopped training at 100,000 steps, even if you asked for more epochs. This was a
+> default setting in our library, not a mistake of yours. One step is one batch, so a larger training
+> set reaches the limit in fewer epochs. All of your data was used, but for fewer passes.
+>
+> **Does it affect you?** Divide your number of training pairs by your batch size, then multiply by
+> the number of epochs you asked for. If the answer is under 100,000, it does not. At batch size 64
+> and 35 epochs, the limit is about 183,000 pairs. Count back-translated pairs too.
+>
+> **If it is over 100,000,** compare the epochs your run finished with the epochs you asked for.
+> Training may also have stopped earlier by itself because the validation loss stopped improving.
+> That is normal, and nothing needs fixing.
+>
+> **For any new run,** add `num_steps=10**9` to your `Config(...)`. In A13, add
+> `config.num_steps = 10**9` before training. Give every model you compare the same setting.
+>
+> **If you do not have time to train again,** keep your results. Say in your report how many epochs
+> each model finished, and that the 100,000-step limit ended the run. If you compare two models that
+> finished different numbers of epochs, say how that could affect the comparison.
+
+**Message 2, in the same announcement or after it:**
+
+> **Two checks before you report scores**
+>
+> - **If you fine-tuned further with the A14 notebook after scoring,** delete the `test-a14-*.hyp`
+>   files from `MyDrive/CS479/assignment8`, then score again. Otherwise you are scoring the earlier
+>   model's translations.
+> - **If your language is written without spaces** (Chinese, Japanese, Thai, Khmer, Lao, or Burmese)
+>   and your scoring code came from A6, pass `tokenize="flores200"` to `compute_bleu`. Without it, a
+>   good translation can score 0.
+
+**For Eric to decide:** whether the report's advice in Message 1 is enough for a student who cannot
+retrain by Thursday, and whether A13 write-ups already graded need another look where a student
+concluded that back-translation did not help.
 
 ## Tasks moved
 
