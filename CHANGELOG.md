@@ -11,8 +11,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`colab.setup(gpu=True)` says how to train faster on a T4.** When the GPU is a T4, it prints
   one more line: add `use_amp=True` where a notebook calls `train_model`, about three times
   faster as measured on Colab. Other GPUs get no such line, since nothing is measured there.
+- **`train_model` says when `num_steps` will end a run before its epochs are done**, at the start,
+  and how to train them all. When it stops is unchanged. This reaches notebooks students copied
+  before the A8, A9 and A13 notebooks set `num_steps` themselves.
+- **The docs build fails on a page that is not in the navigation**, and a test fails on a relative
+  link in a notebook, which works neither on the site nor in Colab.
 
 ### Fixed
+- **Tutorial 9 keeps each data source's results and checkpoints apart, and reads the fine-tuned
+  model after a dropped session.** It could reuse the built-in sample's scores for a student's own
+  data, and show the untuned model's translations as the fine-tuned one's.
+- **Tutorial 6 cuts each translation at its end token.** Its BLEU scores counted tokens written
+  after the sentence had ended.
+- **Links in the tutorials work on the site.** All 33 relative ones led to missing pages.
+- **The documentation matches the code**: the concept pages, the API reference, the tutorials, and
+  the contributing, testing and multilingual guides, the last two now in the navigation.
 - **A run that cannot resume really starts fresh.** When a checkpoint came from a model of
   another size, `train_model` said "starting fresh" but trained a model that already held every
   weight of the old one that fit, so a comparison of two model sizes sharing one experiment name

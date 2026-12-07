@@ -6,9 +6,10 @@ Learning Suite does. Asked of you:*
 
 1. *fill the T4 and L4 cells on the Which GPU to Use page and Lecture 3's slides 34 and 35
    (sections 3 and 4);*
-2. *check that nothing on the course side promises students an L4, A100 or G4 (section 5).*
+2. *check that nothing on the course side promises students an L4, A100 or G4 (section 5);*
+3. *check the assignment pages and decks against the notebook corrections in section 6.*
 
-*No announcement is needed. Eric used your draft for the T4 announcement on Friday, Dec 4, and has
+*No announcement about the T4 or MTEval is needed. Eric used your draft for the T4 announcement on Friday, Dec 4, and has
 told the class about MTEval (section 1). You can close the announcement on your list.*
 
 ## 1. MTEval is back; it was down, probably from Nov 5 to Dec 7
@@ -58,7 +59,8 @@ length (`notes/reports/colab-t4.md`).
   far behind.
 - **Times vary by session,** so please give them as approximate. Monday's T4 took 1.12 to 1.27 times
   as long a batch as Friday's, at the same settings. `use_amp` was 2.9 times faster for A8 both
-  days, and 3.0 then 3.5 times for A9. The L4 was measured once.
+  days, and 3.0 then 3.5 times for A9. The L4 was steadier: in three more sessions on Monday, A8
+  took 471 to 496 ms in 32-bit and 210 to 216 ms with `use_amp`.
 
 ## 4. The memory table: every cell for the T4 and L4
 
@@ -100,8 +102,35 @@ one they got: `setup(gpu=True)` prints its name. And do not suggest that a stude
 one before Thursday: they may pay and still wait. We are still trying for both, and when a number
 arrives it goes to `notes/reports/` and to you.
 
+## 6. We reviewed all the documentation and notebooks; what touches the course side
+
+Students start their Final Projects from their own copies of the assignment notebooks. A correction
+to a notebook does not reach a copy. These three matter there, and we drafted a short note about them
+for Eric, who decides whether to send it:
+
+- **A8, A9, and A13 stopped at 100,000 training steps**, whatever number of epochs was asked for. At
+  batch 64 and 35 epochs, that cuts short a run on more than about 183,000 pairs. All the pairs are
+  used, but for fewer passes. The notebooks now set `num_steps=10**9`. In A13 the augmented model has
+  more pairs than the baseline, so it was cut to fewer epochs, which could make back-translation look
+  less helpful than it is.
+- **A14 reuses its saved translations.** A student who fine-tunes further must delete the four
+  `test-a14-*.hyp` files before scoring again. The notebook now says so.
+- **The A6 homework said `compute_bleu` adapts to languages written without spaces. It does not**,
+  and can give a good translation 0. The notebook now passes `tokenize="flores200"` for them.
+
+Also corrected, if a page or slide repeats them:
+
+- A8's model size: the 56M model beat one a fifth its size on 100,000 pairs or more. On 50,000 or
+  fewer, the two scored about the same.
+- A14 now leaves out the few training pairs that hold a test sentence on either side. It used to stop
+  with an error when two English sentences shared a translation.
+- Colab's menu item is now **Run cell and below**, not "Run after".
+- TER can be more than 100.
+
+**Please check** the A6, A8, A9, A13, and A14 pages and decks for any of these.
+
 ## Tasks moved
 
 Closed here: the `setup()` line, landing your branch, the memory table's cells, and the L4. Still
 open here: the A100 with `use_amp` and the G4, until Colab allocates them. New for your list: the T4
-and L4 cells, and the wording in section 5. Closed on your list: the announcement.
+and L4 cells, the wording in section 5, and the check in section 6. Closed on your list: the announcement.
