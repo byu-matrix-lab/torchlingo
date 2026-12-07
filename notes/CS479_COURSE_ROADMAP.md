@@ -58,8 +58,8 @@ against its notebook once that lands. A13's was rewritten against its notebook o
 | 17 | Mon Nov 30 | Multimodal NMT; then Writing the Final Project Report (15 minutes) | | F2025, trimmed, plus the writing slides of last year's Lecture 21 |
 | 18 | Wed Dec 2 | Open Problems, and What Earlier MT Methods Teach | | F2026, built Nov 25 from last year's Lectures 19 and 20, condensed, with open problems from the WMT25 preliminary ranking |
 | 19 | Mon Dec 7 | MT in Use: Applications, Jobs and Post-Editing | **Paper review assignment** (due 10:00 am) | F2025, from last year's Lecture 22, with Lecture 18's post-editing |
-| — | Wed Dec 9 | Final project presentations, day 1 of 2 (Steve Richardson and Eric, Oct 26) | **Final Project 4** written report (40, ACL template), before anyone presents (due 10:00 am) · **Final Project 5** submission (35) (due 10:00 am) | |
-| — | Thu Dec 10 | Last day of class | | |
+| — | Wed Dec 9 | Final project presentations, day 1 of 2 (Steve Richardson and Eric, Oct 26) | | |
+| — | Thu Dec 10 | Last day of class | **Final Project 4** written report (40, ACL template) (due 11:59 pm) · **Final Project 5** submission (35) (due 11:59 pm) | |
 | — | Wed Dec 16 | Final exam slot, 11:00 to 14:00; final project presentations, day 2 of 2 | **Final Project 6** presentation (20; a 10-minute slot: 7 to talk, 2 for questions, 1 to hand off), Dec 9 or the exam slot; slides by 10:00 am on the day you present (due 2:00 pm) · **Final Project 7** peer feedback (5), a form on every other presentation (due 2:00 pm) | |
 
 An assignment appears on the row of the day it is **due**, which is how Learning Suite lists
@@ -498,8 +498,9 @@ two paths: **investigate a question** (a hypothesis, and one change against a na
 - **where it helped and where it hurt;**
 - **reproducibility:** versions, seeds and decoding settings named.
 
-The written report and the submission are due Wed Dec 9 at 10:00 am, before anyone presents (Eric, Nov 25;
-until then Thu Dec 10 at 11:59 pm). The presentations take the last class meeting, Wed Dec 9, and the final
+The written report and the submission are due on the last day of class, Thu Dec 10, at 11:59 pm (Eric,
+Dec 4, given the uncertainty around Colab's GPUs; from Nov 25 to Dec 4, Wed Dec 9 at 10:00 am, before anyone
+presented). The presentations take the last class meeting, Wed Dec 9, and the final
 exam slot, Wed Dec 16, 11:00 to 14:00; attendance is required on both days, with peer feedback on every talk.
 
 ---
@@ -682,6 +683,9 @@ this repository's `notes/TASKS.md`.
 Newest first. Each is a decision that changed the schedule, an assignment, or a notebook's
 place, with who made it.
 
+- **Dec 4, night.** Final Project 4 and 5 (the written report and the submission) move to the last
+  day of class, Thu Dec 10, 11:59 pm, from Wed Dec 9, 10:00 am (Eric: the uncertainty around Colab's
+  GPUs). Dec 9 presenters now present before they submit; their slides are still due by 10:00 am that day.
 - **Nov 6.** A14's notebook times each long stage itself, on the student's GPU, and its last cell
   prints a table the write-up ends with (Eric, Nov 5, asking for real times to plan the next
   offering's windows and points). No change to points, steps, or questions. A13 asks for the

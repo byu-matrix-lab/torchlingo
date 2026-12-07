@@ -228,6 +228,7 @@ two paths: **investigate a question** (a hypothesis, and one change against a na
 - **where it helped and where it hurt;**
 - **reproducibility:** versions, seeds and decoding settings named.
 
-The written report and the submission are due Wed Dec 9 at 10:00 am, before anyone presents (Eric, Nov 25;
-until then Thu Dec 10 at 11:59 pm). The presentations take the last class meeting, Wed Dec 9, and the final
+The written report and the submission are due on the last day of class, Thu Dec 10, at 11:59 pm (Eric,
+Dec 4, given the uncertainty around Colab's GPUs; from Nov 25 to Dec 4, Wed Dec 9 at 10:00 am, before anyone
+presented). The presentations take the last class meeting, Wed Dec 9, and the final
 exam slot, Wed Dec 16, 11:00 to 14:00; attendance is required on both days, with peer feedback on every talk.

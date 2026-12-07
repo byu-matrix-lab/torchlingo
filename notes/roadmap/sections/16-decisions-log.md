@@ -3,6 +3,9 @@
 Newest first. Each is a decision that changed the schedule, an assignment, or a notebook's
 place, with who made it.
 
+- **Dec 4, night.** Final Project 4 and 5 (the written report and the submission) move to the last
+  day of class, Thu Dec 10, 11:59 pm, from Wed Dec 9, 10:00 am (Eric: the uncertainty around Colab's
+  GPUs). Dec 9 presenters now present before they submit; their slides are still due by 10:00 am that day.
 - **Nov 6.** A14's notebook times each long stage itself, on the student's GPU, and its last cell
   prints a table the write-up ends with (Eric, Nov 5, asking for real times to plan the next
   offering's windows and points). No change to points, steps, or questions. A13 asks for the
