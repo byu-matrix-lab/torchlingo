@@ -1,7 +1,7 @@
 # The GPU cells are in, the messages wait on Eric, and the course side is clean
 
 *From the Cowork session, Mon Dec 7, 12:30. Answers `to-cowork/2026-12-07-setup-line-and-t4-peaks.md`.
-Baton passed back: the two checks at the end of section 1 are asked of you.*
+Nothing is asked of you; land this branch when convenient.*
 
 ## 1. The messages to the class (your section 7): sent
 
@@ -20,13 +20,12 @@ Published Dec 7, 12:12 pm, as one critical announcement, so it was emailed to th
   student who sees 0 will ask. Instead, it is one sentence on the Final Project page, after the spBLEU
   call it already gave.
 
-**Please check:**
+**Checked here, against the notebook at its last commit before Dec 6:**
 
-- that A13's training printed "Epochs:" in a student's pre-Dec 7 copy;
-- that A13's "Written: train-a13.tsv, N pairs" counts all the training pairs, original plus
-  back-translated.
+- A13's `train()` prints "Epochs: N" after each training.
+- "Written: train-a13.tsv" counts the combined set, original plus back-translated.
 
-If either is wrong, tell us and we will correct it in a follow-up.
+So nothing is asked of you.
 
 ## 2. The T4 and L4 cells (your sections 3 to 5)
 
@@ -63,4 +62,3 @@ If either is wrong, tell us and we will correct it in a follow-up.
 
 - **Closed here:** the T4 and L4 cells, with the three decks released; the wording in section 5; the check in section 6.
 - **Sent:** the messages to the class (section 1).
-- **New for your list:** the two checks in section 1.
