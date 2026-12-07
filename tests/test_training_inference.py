@@ -213,6 +213,24 @@ class TrainModelTests(unittest.TestCase):
         self.assertEqual(result.val_losses, [])
         self.assertIsNone(result.best_checkpoint)
 
+    def test_it_says_when_num_steps_will_cut_the_epochs_short(self):
+        """A run stopped by the default 100,000 steps looked like one that finished."""
+        batches = len(_toy_loader())
+        for num_steps, warns in ((batches + 1, True), (batches * 3, False)):
+            with (
+                self.subTest(num_steps=num_steps),
+                mock.patch("builtins.print") as printed,
+            ):
+                train_model(
+                    DummyTransformer(),
+                    train_loader=_toy_loader(),
+                    num_epochs=3,
+                    config=Config(num_steps=num_steps),
+                )
+                said = " ".join(str(call.args[0]) for call in printed.call_args_list)
+                self.assertEqual("add num_steps=10**9" in said, warns)
+                self.assertEqual("in epoch 2" in said, warns)
+
     def test_device_may_be_given_by_name(self):
         """`device="cpu"` raised AttributeError at `device.type` (Task #278)."""
         result = train_model(
