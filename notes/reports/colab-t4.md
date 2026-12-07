@@ -45,14 +45,37 @@ Against the A100 (last column; [colab-memory.md](colab-memory.md), Coulson's Sep
 | 100 | 9.27 | yes |
 | 140 | 12.05 | yes |
 
+## Does the largest vocabulary and length fit a T4 with `use_amp=True`?
+
+**Yes.** The 56.4M model runs out of memory in 32-bit and fits with `use_amp`.
+
+| model | vocabulary | length | 32-bit GiB | `use_amp` GiB | 32-bit ms/batch | `use_amp` ms/batch |
+|---|---|---|---|---|---|---|
+| 11.7M | 50,000 words | 180 | 10.79 | 9.04 | 696 | 285 |
+| 56.4M | 50,000 words | 180 | OOM | 12.79 |  | 671 |
+
+11.7M is d_model 256, 8 heads, 3 + 3 layers, feed-forward 1024; 56.4M is A8's model. Both are named by their size at 8,000 pieces; at 50,000 words they are larger. Probe: commit fca09e0 of the probe, installing TorchLingo from course at 9fce557. Measured by the repository session, driving Colab in Eric's browser, 2026-12-07; the notebook, with its output, is torchlingo-t4-probe-2026-12-07.ipynb in Eric's Drive.
+
+## Do the times repeat from session to session?
+
+**Not closely.** The second session took 1.12 to 1.27 times as long a batch as the first, on the same kind of GPU; every peak was identical. The speed-up from `use_amp` is a ratio within one session:
+
+| assignment | first session | second session |
+|---|---|---|
+| A8 | 2.9x | 2.9x |
+| A9 | 3.0x | 3.5x |
+
 ## Caveats
 
-- One session, one T4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times vary a little from session to session.
+- Two sessions, each on one T4. Peak memory is deterministic for a given configuration (the A8 row matches the A100's 9.75 GiB exactly); times are not, as the second session shows.
+- Only the T4 is measured. On 2026-12-07 Colab greyed out the L4, A100, G4 and H100 for the account used, offering an upgrade to Google AI Ultra.
 - Twenty batches at worst-case length show speed and memory, not a whole run: whether float16 stays free of NaN through a full A8 training is not measured here.
 - Every sentence at the length is the worst case. Real batches are shorter, and A8's length bucketing makes most of them much shorter, so a real epoch runs faster than these times suggest.
 - Random token ids, not text: the losses show the runs are finite, not that they learn.
 
 ## Raw output
+
+First session:
 
 ```
 Tesla T4, capability (7, 5), 14.6 GiB (14.5 free); torch 2.14.1+cu130
@@ -65,5 +88,25 @@ resume 32-bit -> use_amp: OK, epoch 2 loss 9.047
 A14 NLLB batch 16, len 60: peak 6.61 GiB
 A14 NLLB batch 16, len 100: peak 9.27 GiB
 A14 NLLB batch 16, len 140: peak 12.05 GiB
+done
+```
+
+Second session:
+
+```
+Tesla T4, capability (7, 5), 14.6 GiB (14.5 free); torch 2.14.1+cu130
+is_bf16_supported(): True;  use_amp picks torch.float16
+A8: 50,000 words, len 102  32-bit    peak  9.75 GiB    1111 ms/batch  loss 10.830
+A8: 50,000 words, len 102  use_amp   peak  7.86 GiB     382 ms/batch  loss 10.830
+A9: 8,000 pieces, len 180  32-bit    peak  8.46 GiB    1559 ms/batch  loss 9.048
+A9: 8,000 pieces, len 180  use_amp   peak  5.76 GiB     450 ms/batch  loss 9.046
+resume 32-bit -> use_amp: OK, epoch 2 loss 9.047
+A14 NLLB batch 16, len 60: peak 6.61 GiB
+A14 NLLB batch 16, len 100: peak 9.27 GiB
+A14 NLLB batch 16, len 140: peak 12.05 GiB
+11.7M: 50,000 words, len 180  use_amp   peak  9.04 GiB     285 ms/batch  loss 10.825
+11.7M: 50,000 words, len 180  32-bit    peak 10.79 GiB     696 ms/batch  loss 10.825
+56.4M: 50,000 words, len 180  use_amp   peak 12.79 GiB     671 ms/batch  loss 10.830
+56.4M: 50,000 words, len 180  32-bit    OUT OF MEMORY
 done
 ```

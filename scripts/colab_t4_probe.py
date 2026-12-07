@@ -1,7 +1,8 @@
-# Does A8's model train on a Colab T4, and what does use_amp=True buy there? PR #446.
+# Do the course's models train on a Colab GPU, and what does use_amp=True buy there? PR #446.
+# Written for a T4; it runs on any Colab GPU (Task #170).
 #
-# Run in one Colab cell on a T4 runtime:
-#   !curl -sLO https://raw.githubusercontent.com/byu-matrix-lab/torchlingo/t4-guidance-review/scripts/colab_t4_probe.py
+# Run in one Colab cell on a GPU runtime:
+#   !curl -sLO https://raw.githubusercontent.com/byu-matrix-lab/torchlingo/main/scripts/colab_t4_probe.py
 #   %run colab_t4_probe.py
 # Kept here, as colab_memory_probe.py is, because its output means nothing without the code.
 #
@@ -9,11 +10,15 @@
 # A8's model (56.4M at 8,000 pieces) at batch 64, worst case (every sentence at the length),
 # 32-bit against use_amp=True, for A8 (50,000 words, length 102) and A9 (8,000 pieces, 180).
 # Then the resume that crashed before PR #446: a 32-bit checkpoint resumed with use_amp=True.
-# Then NLLB-600M at A14's batch of 16, 32-bit (what a T4 runs), for peak memory.
+# Then NLLB-600M at A14's batch of 16, in the precision fine_tune uses on this GPU (32-bit on a
+# T4, bfloat16 from an A100 or L4 on), for peak memory. Last, the largest vocabulary and length
+# together (50,000 words, 180), where colab_memory_probe.py found 32-bit too big for a T4: the
+# 11.7M and 56.4M models. Last because running out of memory is an expected result there.
+import gc
 import subprocess
 import sys
 
-REF = "t4-guidance-review"
+REF = "course"
 SOURCE = f"torchlingo @ git+https://github.com/byu-matrix-lab/torchlingo@{REF}"
 # The notebooks' two lines: dependencies, then this ref's code over any same-version install.
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", SOURCE], check=True)
@@ -38,6 +43,7 @@ print(f"is_bf16_supported(): {torch.cuda.is_bf16_supported()};  use_amp picks {_
 G = 2**30
 DIMS = dict(d_model=512, n_heads=8, num_encoder_layers=6, num_decoder_layers=6, d_ff=2048,
             batch_size=64, num_workers=0, embedding_init="scaled")
+SMALL = {**DIMS, "d_model": 256, "num_encoder_layers": 3, "num_decoder_layers": 3, "d_ff": 1024}
 
 
 def batches(vocab, length, n, cfg):
@@ -51,8 +57,8 @@ def batches(vocab, length, n, cfg):
     return out
 
 
-def run(vocab, length, amp, n=20):
-    cfg = Config(**DIMS)
+def run(vocab, length, amp, n=20, dims=DIMS):
+    cfg = Config(**dims)
     model = SimpleTransformer(src_vocab_size=vocab, tgt_vocab_size=vocab, config=cfg).to(dev)
     data = batches(vocab, length, n, cfg)
     torch.cuda.empty_cache()
@@ -99,7 +105,9 @@ with tempfile.TemporaryDirectory() as d:
     del m
 torch.cuda.empty_cache()
 
-# A14: NLLB-600M, batch 16, 32-bit, Adafactor, as fine_tune runs it on a T4.
+# A14: NLLB-600M, batch 16, Adafactor, in the precision fine_tune uses on this GPU.
+bf16 = torch.cuda.get_device_capability(0)[0] >= 8
+nllb = opt = None
 try:
     from transformers import AutoModelForSeq2SeqLM
     from transformers.optimization import Adafactor
@@ -114,7 +122,9 @@ try:
         ids = torch.randint(4, 250_000, (16, length), device=dev)
         try:
             for _ in range(2):
-                nllb(input_ids=ids, attention_mask=torch.ones_like(ids), labels=ids).loss.backward()
+                with torch.autocast("cuda", dtype=torch.bfloat16, enabled=bf16):
+                    loss = nllb(input_ids=ids, attention_mask=torch.ones_like(ids), labels=ids).loss
+                loss.backward()
                 opt.step()
                 opt.zero_grad(set_to_none=True)
             print(f"A14 NLLB batch 16, len {length}: peak {torch.cuda.max_memory_allocated() / G:.2f} GiB")
@@ -123,4 +133,15 @@ try:
             print(f"A14 NLLB batch 16, len {length}: OUT OF MEMORY")
 except Exception as e:  # noqa: BLE001
     print(f"A14 NLLB probe skipped: {type(e).__name__}: {e}")
+nllb = opt = loss = ids = None
+gc.collect()
+torch.cuda.empty_cache()
+
+# The largest vocabulary and length together. use_amp first: 32-bit may run out of memory.
+for label, dims in [("11.7M", SMALL), ("56.4M", DIMS)]:
+    for amp in (True, False):
+        result = run(50_000, 180, amp, dims=dims)
+        gc.collect()
+        torch.cuda.empty_cache()
+        print(f"{label}: 50,000 words, len 180  {'use_amp ' if amp else '32-bit  '}  {result}", flush=True)
 print("done")
