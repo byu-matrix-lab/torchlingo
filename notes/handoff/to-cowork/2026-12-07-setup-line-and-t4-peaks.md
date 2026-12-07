@@ -100,8 +100,11 @@ So keep "not yet measured" for the G4, and for the A100 with `use_amp`. If a pag
 implies that students can pick an L4, A100 or G4, please make it "if Colab gives you one". It is
 worth adding that Colab may substitute another GPU, so a student comparing times should check which
 one they got: `setup(gpu=True)` prints its name. And do not suggest that a student buy units to get
-one before Thursday: they may pay and still wait. We are still trying for both, and when a number
-arrives it goes to `notes/reports/` and to you.
+one before Thursday: they may pay and still wait.
+
+We have stopped trying, as Eric decided. Three requests for an A100 were each given an L4. Three for
+a G4 never gave one, and we abandoned the last after about 25 minutes of waiting. So do not expect
+these two numbers this term.
 
 ## 6. We reviewed all the documentation and notebooks; what touches the course side
 
@@ -147,26 +150,46 @@ the project is due Thursday. Please put both in the course's usual form.
 
 > **Check your Final Project's training length**
 >
-> If your project trains a model with code from the A8, A9, or A13 notebook, check this today.
+> The A8, A9, and A13 notebooks stopped training at 100,000 steps, even if you asked for more epochs.
+> This was a default in our library, not a mistake of yours. Start at 1, and stop at the first answer
+> that says **Done**.
 >
-> Those notebooks stopped training at 100,000 steps, even if you asked for more epochs. This was a
-> default setting in our library, not a mistake of yours. One step is one batch, so a larger training
-> set reaches the limit in fewer epochs. All of your data was used, but for fewer passes.
+> **1. Did you train a model with code from the A8, A9, or A13 notebook?**
 >
-> **Does it affect you?** Divide your number of training pairs by your batch size, then multiply by
-> the number of epochs you asked for. If the answer is under 100,000, it does not. At batch size 64
-> and 35 epochs, the limit is about 183,000 pairs. Count back-translated pairs too.
+> - No (for example, you only fine-tuned NLLB with A14's code, or prompted an LLM): **Done.** Nothing
+>   to do.
+> - Yes: go to 2, and answer for each model you trained.
 >
-> **If it is over 100,000,** compare the epochs your run finished with the epochs you asked for.
-> Training may also have stopped earlier by itself because the validation loss stopped improving.
-> That is normal, and nothing needs fixing.
+> **2. Work out: training pairs ÷ batch size × epochs you asked for.** Count back-translated pairs
+> too. Is it more than 100,000?
 >
-> **For any new run,** add `num_steps=10**9` to your `Config(...)`. In A13, add
-> `config.num_steps = 10**9` before training. Give every model you compare the same setting.
+> - No: **Done.** This model was not affected.
+> - Yes: go to 3.
 >
-> **If you do not have time to train again,** keep your results. Say in your report how many epochs
-> each model finished, and that the 100,000-step limit ended the run. If you compare two models that
-> finished different numbers of epochs, say how that could affect the comparison.
+> **3. Work it out again with the epochs it actually ran** ("Epochs run" in the notebook). Is it still
+> 100,000 or more?
+>
+> - No: **Done.** It stopped by itself because it was no longer improving, which is normal.
+> - Yes: the limit stopped it. Go to 4.
+>
+> **4. Do you have time to train it further before the deadline?**
+>
+> - Yes: **continue the run. You do not have to start over.**
+>     1. Add `num_steps=10**9` to your `Config(...)`. In A13, add the line `config.num_steps = 10**9`
+>        after `config` is created.
+>     2. Keep everything else the same, including the run's name and the number of epochs. Run the
+>        notebook's cells again, through the training cell. It continues from your checkpoint on
+>        Drive.
+>     3. Delete that model's old translations, then translate and score again. Otherwise you will
+>        score the old ones. They are `test.hyp` and `test-a8-again.hyp` for A8, `test-a9.hyp` and
+>        `test-a9-*.hyp` for A9, and `test-a13-*.hyp` for A13.
+> - No: **keep your results.** In your report, give the epochs each model ran, and say that a
+>   100,000-step limit ended the run. If you compare models, say how that could affect the comparison.
+>   That is enough.
+
+Eric asked for this form, a decision tree, on Dec 7. Please keep it when you put the message in the
+course's usual form. We tested continuing a run, on a tiny model on a CPU: with the limit raised, it
+goes on from the checkpoint, and loses at most the rest of the epoch it was cut off in.
 
 **Message 2, in the same announcement or after it:**
 
@@ -187,6 +210,7 @@ the project is due Thursday. Please put both in the course's usual form.
 
 ## Tasks moved
 
-Closed here: the `setup()` line, landing your branch, the memory table's cells, and the L4. Still
-open here: the A100 with `use_amp` and the G4, until Colab allocates them. New for your list: the T4
-and L4 cells, the wording in section 5, and the check in section 6. Closed on your list: the announcement.
+Closed here: the `setup()` line, landing your branch, the memory table's cells, and the L4. Set
+aside here: the A100 with `use_amp` and the G4, which Colab did not allocate. New for your list: the
+T4 and L4 cells, the wording in section 5, the check in section 6, and the messages in section 7.
+Closed on your list: the T4 announcement.
