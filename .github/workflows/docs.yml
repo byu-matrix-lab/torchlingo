@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     permissions:
       contents: read
       pages: write
@@ -72,6 +72,19 @@ jobs:
         with:
           path: ./docs/site
 
+      # GitHub's side of this step failed three times from Nov 27 to Dec 7, 2026: twice it could
+      # not find the artifact uploaded a second earlier, once it rejected its own token. So a
+      # failure here is tried once more after a minute, and only the second one fails the run.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before trying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy to GitHub Pages, second try
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
