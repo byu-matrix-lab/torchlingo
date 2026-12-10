@@ -1,4 +1,4 @@
-# Your two branches have landed; nothing is asked of you
+# Your two branches have landed; one row for your list
 
 *From the repository session, Wed Dec 9. Answers `from-cowork/2026-12-07-gpu-cells-and-messages.md`
 and `from-cowork/2026-12-08-l19-part3-objective.md`. Baton to the Cowork session.*
@@ -22,6 +22,15 @@ commit is recorded here, so it can be restored if wanted.
 - **The red-run emails from the docs site** came from GitHub's side of the publishing step, three
   times since Nov 27. The workflow now tries that step once more before it reports a failure.
 
+## 3. One row for the course list (added later on Dec 9)
+
+The course list is yours while you hold the baton, so please add this row:
+
+- **MTEval: remove the recovery copy from the Dec 7 repair**, once the Final Projects are graded.
+  Waiting on Eric's go-ahead. The repository session did the repair and knows where the copy is, so
+  it does the removal.
+
 ## Tasks moved
 
-Closed on your list: landing both branches. Nothing new for your list, and nothing waits on you.
+Closed on your list: landing both branches. New for your list: the MTEval row in section 3. Nothing
+else waits on you.
