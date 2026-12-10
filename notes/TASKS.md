@@ -96,7 +96,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #336 | **P4** | Cut the public API nothing on a student's path reaches | **lib** | Open — review R12: five dead names, the multilingual pipeline, the config-file pipelines, MeCab and Jieba out of "Most Used", and `evaluate_model` made the one scoring call or cut. Two or three PRs by group. Cost M. **Students now: changes behavior, outside the notebooks.** No notebook uses any of these names (checked Nov 14), but a Final Project calling `split_data`, `evaluate_model`, the multilingual helpers, `MeCabVocab` or `JiebaVocab` would get an `ImportError`. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 | #418 | **P4** | Decide whether to build the multilingual framework | **lib** | Open — Eric, Dec 7: keep the design plan where we can consider it. `notes/MULTILINGUAL_DESIGN.md` has it, with what is already built: Phases 1 and 2 nearly all are; Phase 3 (a language registry, a vocabulary wrapper, a multilingual dataset, `translate_multilingual`) is not. **Decide with Task #336**, which would cut the multilingual pipeline instead. Done when Eric has chosen one: if build, Phase 3 becomes its own tasks; if not, delete the plan |
 | #419 | **P4** | Decide three defaults the docs now have to warn about | **lib** | Open — found reviewing the docs, Dec 7; for the term boundary, since each changes behavior (details) |
-| #420 | **P4** | TensorBoard logs the learning rate and validation BLEU | **lib** | Open — Eric, Dec 9: TensorBoard is enough, with no Weights & Biases, once it logs metrics as well as loss. For the term boundary, since it changes `train_model` (details) |
+| #420 | **P4** | TensorBoard logs what a student needs to judge a run | **lib** | Open — Eric, Dec 9: TensorBoard is enough, with no Weights & Biases, once it logs metrics as well as loss. Seven additions, from the learning rate to sample translations. For the term boundary, since it changes `train_model` (details) |
 
 ## Task details
 
@@ -115,18 +115,35 @@ note say so. Eric decides each; recommended:
 
 **Done when** each is changed, with a test and the docs' warning removed, or declined.
 
-### #420 TensorBoard logs the learning rate and validation BLEU
+### #420 TensorBoard logs what a student needs to judge a run
 
 With `Config(use_tensorboard=True)`, `train_model` logs only training and validation loss. Joey
-NMT's TensorBoard log also has the learning rate and validation scores.
+NMT's TensorBoard log also has the learning rate and validation scores. Add, on by default where
+cheap:
 
 - **The learning rate, at each step.** Free. A wrong schedule shows on the first screen: on Dec 7,
   two of the comparison study's three faulty Joey NMT configs were learning-rate faults.
-- **Validation BLEU, opt-in.** Loss can keep falling while translations stop improving. It costs a
-  decode of the validation set each time, so off by default, or once an epoch.
+- **The gradient norm before clipping, at each step**, and how often clipping fires. One number;
+  it shows a run blowing up or stalling.
+- **Speed and memory:** sentences or tokens a second, and peak GPU memory. Shows why a T4 runs slow
+  or out of memory, which `reports/colab-t4.md` had to measure by hand.
+- **The run's settings, once at the start** (`add_hparams` from the `Config`), so runs compare side
+  by side by learning rate, size and the rest.
 
-**Done when** both appear in TensorBoard, with a test of each, and `concepts/training.md` shows how
-to open them in Colab.
+Opt-in, since each needs the validation set translated at every check (or once an epoch):
+
+- **Validation BLEU.** Loss can keep falling while translations stop improving.
+- **Validation chrF**, beside it, free once translated. The fairer score for a language written
+  without spaces, where BLEU gave good translations 0 in the A6 homework.
+- **Sample translations as text:** the same three or four validation sentences at each check, with
+  their references, so a student watches them improve.
+
+Left out on purpose: weight histograms and attention maps at each step (slow, cluttered; the
+tutorials show attention where it teaches something), and per-batch values beyond loss, learning
+rate and gradient norm.
+
+**Done when** each appears in TensorBoard, with a test of each, the opt-in ones behind one switch,
+default training no slower, and `concepts/training.md` shows how to open them in Colab.
 
 ### #417 Find what slows the install checks when they run side by side
 
