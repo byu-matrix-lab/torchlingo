@@ -96,6 +96,7 @@ work sits in an open pull request says "In review" and keeps its row until the P
 | #336 | **P4** | Cut the public API nothing on a student's path reaches | **lib** | Open — review R12: five dead names, the multilingual pipeline, the config-file pipelines, MeCab and Jieba out of "Most Used", and `evaluate_model` made the one scoring call or cut. Two or three PRs by group. Cost M. **Students now: changes behavior, outside the notebooks.** No notebook uses any of these names (checked Nov 14), but a Final Project calling `split_data`, `evaluate_model`, the multilingual helpers, `MeCabVocab` or `JiebaVocab` would get an `ImportError`. **Held for the term boundary** (Eric, Nov 14), so no Final Project breaks mid-stream. To discuss with Eric |
 | #418 | **P4** | Decide whether to build the multilingual framework | **lib** | Open — Eric, Dec 7: keep the design plan where we can consider it. `notes/MULTILINGUAL_DESIGN.md` has it, with what is already built: Phases 1 and 2 nearly all are; Phase 3 (a language registry, a vocabulary wrapper, a multilingual dataset, `translate_multilingual`) is not. **Decide with Task #336**, which would cut the multilingual pipeline instead. Done when Eric has chosen one: if build, Phase 3 becomes its own tasks; if not, delete the plan |
 | #419 | **P4** | Decide three defaults the docs now have to warn about | **lib** | Open — found reviewing the docs, Dec 7; for the term boundary, since each changes behavior (details) |
+| #420 | **P4** | TensorBoard logs the learning rate and validation BLEU | **lib** | Open — Eric, Dec 9: TensorBoard is enough, with no Weights & Biases, once it logs metrics as well as loss. For the term boundary, since it changes `train_model` (details) |
 
 ## Task details
 
@@ -113,6 +114,19 @@ note say so. Eric decides each; recommended:
   the default of 100,000 will cut a run short.
 
 **Done when** each is changed, with a test and the docs' warning removed, or declined.
+
+### #420 TensorBoard logs the learning rate and validation BLEU
+
+With `Config(use_tensorboard=True)`, `train_model` logs only training and validation loss. Joey
+NMT's TensorBoard log also has the learning rate and validation scores.
+
+- **The learning rate, at each step.** Free. A wrong schedule shows on the first screen: on Dec 7,
+  two of the comparison study's three faulty Joey NMT configs were learning-rate faults.
+- **Validation BLEU, opt-in.** Loss can keep falling while translations stop improving. It costs a
+  decode of the validation set each time, so off by default, or once an epoch.
+
+**Done when** both appear in TensorBoard, with a test of each, and `concepts/training.md` shows how
+to open them in Colab.
 
 ### #417 Find what slows the install checks when they run side by side
 
