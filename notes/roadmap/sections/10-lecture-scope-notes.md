@@ -210,8 +210,10 @@ here. Last year's Lecture 23 closing material moves to Lecture 19 (Eric, Nov 25)
 
 ### 19. MT in Use: Applications, Jobs and Post-Editing (F2025 Lecture 22, with Lecture 18's post-editing; Mon Dec 7)
 Where MT is used, the industry and jobs; about 10 minutes from last year's Lecture 18 on
-post-editing as how translators now work, and normalized edit distance as a measure a project
-can use. The post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
+post-editing as how translators now work, and how that work is measured: edits, time, and errors.
+The edit-rate examples (edit distance against TER, an output that needed no edit, two one-word
+edits) moved to Lecture 10, where HTER is first taught as a QE label (Eric, Dec 15). The
+post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
 interactive and adaptive MT, the in-class activity) is not taught this term (Eric, Oct 26).
 It closes with last year's Lecture 23: graduate school, careers, the prophetic statements on
 translation, and student ratings (Eric, Nov 25). Final project presentations close the semester, Dec 9 and the exam slot.

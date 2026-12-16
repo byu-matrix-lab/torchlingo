@@ -193,7 +193,7 @@ the scope notes below carry the content, this carries the point.
 | 16 | Automatic dubbing and live interpretation | Explain what dubbing adds to translation (timing, length, and voice), and how a translation can be fit to a time or length limit; explain the trade between quality and latency in live interpretation, and how a simultaneous system decides when to commit to words; explain how a live system uses the best text available, such as a prepared script. | Quiz 16 |
 | 17 | Multimodal NMT; writing the report | Explain when an image helps translation, and when the text alone is enough; explain how an ablation (the wrong image, or none) tests whether an input helped; explain what each section of a research report must show a reader. | Quiz 17; the Final Project's written report |
 | 18 | Open problems and earlier methods | Explain what NMT replaced from earlier methods, and what it kept; explain how word alignments relate to attention in NMT; explain an open problem in MT and the kind of work it needs. | Quiz 18 |
-| 19 | MT in use | Explain where MT is used, and what work it creates and changes; explain how edit distance measures post-editing effort, and what it misses; explain when post-editing helps a translator, and when it does not; name a language or problem MT has not yet reached, and a step you could take toward it. | class discussion; edit distance available as a Final Project measure |
+| 19 | MT in use | Explain where MT is used, and what work it creates and changes; explain how post-editing changed translation work, and how that work is measured; explain when post-editing helps a translator, and when it does not; name a language or problem MT has not yet reached, and a step you could take toward it. | class discussion |
 
 ### Notebook outcomes, and who does the work
 
@@ -480,8 +480,10 @@ here. Last year's Lecture 23 closing material moves to Lecture 19 (Eric, Nov 25)
 
 ### 19. MT in Use: Applications, Jobs and Post-Editing (F2025 Lecture 22, with Lecture 18's post-editing; Mon Dec 7)
 Where MT is used, the industry and jobs; about 10 minutes from last year's Lecture 18 on
-post-editing as how translators now work, and normalized edit distance as a measure a project
-can use. The post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
+post-editing as how translators now work, and how that work is measured: edits, time, and errors.
+The edit-rate examples (edit distance against TER, an output that needed no edit, two one-word
+edits) moved to Lecture 10, where HTER is first taught as a QE label (Eric, Dec 15). The
+post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
 interactive and adaptive MT, the in-class activity) is not taught this term (Eric, Oct 26).
 It closes with last year's Lecture 23: graduate school, careers, the prophetic statements on
 translation, and student ratings (Eric, Nov 25). Final project presentations close the semester, Dec 9 and the exam slot.

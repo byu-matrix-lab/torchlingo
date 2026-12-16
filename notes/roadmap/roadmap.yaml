@@ -443,11 +443,11 @@ lecture_outcomes:
   shown_by: Quiz 18
 - lecture: "19"
   topic: MT in use
-  can: Explain where MT is used, and what work it creates and changes; explain how edit distance
-    measures post-editing effort, and what it misses; explain when post-editing helps a
+  can: Explain where MT is used, and what work it creates and changes; explain how post-editing
+    changed translation work, and how that work is measured; explain when post-editing helps a
     translator, and when it does not; name a language or problem MT has not yet reached, and a
     step you could take toward it.
-  shown_by: class discussion; edit distance available as a Final Project measure
+  shown_by: class discussion
 
 # One entry per notebook, keyed by file stem.
 #   purpose   the notebook index's purpose column. Every other column of the index is
