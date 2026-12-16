@@ -109,11 +109,14 @@ Evaluation against estimation, QE features and shared tasks, COMET and COMET-QE 
 score; and the decoding block: greedy, beam search with a worked example, and why a comparison
 must pin decoding. Taught Oct 14 from the `_v2` rebuild; Eric judged it text-heavy, out of order
 and repetitive, and a redo for next year is planned around seven themes (decisions log, Oct 14;
-the plan is `Working Notes/Lecture 10 Redo Plan_v1.md` in the course folder).
+the plan is `notes/course/lectures/Lecture 10 Redo Plan.md` in torchlingo-private).
 **Notebooks:** `lecture-10-comet-install` (homework, A10): the student writes `comet_inputs`,
 predicts, and scores two systems with and without a reference. `08-inference-and-beamsearch`
 (reading): greedy and beam search written out, and why a comparison holds decoding fixed.
 `07-real-translations` (reading): a trained model on unseen text, greedy against beam.
+`lecture-10-edit-rates` (activity, from the next offering), moved here from Lecture 19 beside the
+edit-rate slides (Eric, Dec 15): post-edit five outputs, count edit distance and TER, compare
+with a professional, and ask what a QE model trained on HTER learns along with the number.
 **Sets:** A10 (6 points): the Hugging Face setup, including the COMETKiwi license; run the
 notebook end to end; three write-up questions; two papers, one read carefully and one skimmed,
 which prepare Lecture 11.
@@ -210,8 +213,11 @@ here. Last year's Lecture 23 closing material moves to Lecture 19 (Eric, Nov 25)
 
 ### 19. MT in Use: Applications, Jobs and Post-Editing (F2025 Lecture 22, with Lecture 18's post-editing; Mon Dec 7)
 Where MT is used, the industry and jobs; about 10 minutes from last year's Lecture 18 on
-post-editing as how translators now work, and normalized edit distance as a measure a project
-can use. The post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
+post-editing as how translators now work, and how that work is measured: edits, time, and errors.
+The edit-rate examples (edit distance against TER, an output that needed no edit, two one-word
+edits) moved to Lecture 10, where HTER is first taught as a QE label, and the post-editing
+notebook with them (Eric, Dec 15). The
+post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
 interactive and adaptive MT, the in-class activity) is not taught this term (Eric, Oct 26).
 It closes with last year's Lecture 23: graduate school, careers, the prophetic statements on
 translation, and student ratings (Eric, Nov 25). Final project presentations close the semester, Dec 9 and the exam slot.

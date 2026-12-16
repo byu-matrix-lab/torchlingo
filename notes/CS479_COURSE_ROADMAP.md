@@ -184,7 +184,7 @@ the scope notes below carry the content, this carries the point.
 | 8b | The Transformer | Explain what question each of a Transformer's three attentions answers (encoder self-attention, decoder self-attention, and cross-attention), and recognize query-key-value attention in models beyond translation; explain how attention turns query-key scores into weights with softmax and mixes the values, and compute one step by hand; explain how self-attention lets every word attend to every other word at once, and what attending to every pair of words costs as sentences grow longer. | Quiz 8b |
 | 8c | Finishing the Transformer | Explain how multi-head attention, residual connections, and position encodings make up the full Transformer, and how word order gets into a model with no recurrence; explain what a larger model buys, and when more data stops helping a model of a given size; explain the strengths of neural MT, and what it costs to deploy. | A8 report back; Quiz 8c |
 | 9 | Morphology, subwords, terminology | Explain what a fixed vocabulary costs a system, starting with `<unk>`, and why rich morphology makes vocabularies explode; explain how byte-pair encoding and SentencePiece build subwords, and how to choose a vocabulary size for a language you have not worked with; explain how to make a system use required terminology, and what forcing terms into the output can cost. | A9 comparison |
-| 10 | Quality estimation | Explain how greedy and beam search differ, and why a fair comparison of two systems decodes both the same way; explain how evaluation (with a reference) differs from estimation (without one), and when only estimation is possible; explain how a learned metric such as COMET is trained to predict human judgments, and so when to trust its score. | A10; Quiz 10 |
+| 10 | Quality estimation | Explain how greedy and beam search differ, and why a fair comparison of two systems decodes both the same way; explain how evaluation (with a reference) differs from estimation (without one), and when only estimation is possible; explain how a learned metric such as COMET is trained to predict human judgments, and so when to trust its score; explain what an edit rate measures as a quality-estimation label, and what it misses. | A10; Quiz 10 |
 | 11 | Neural QE and toolkits | Explain why a prompted LLM judge is itself a metric, with a metric's limits; explain why ranking systems well differs from judging single sentences well, and how test data can flatter a metric; explain how error spans (xCOMET, AutoMQM) show where a translation fails, not just how badly. | A11 |
 | 12 | LLMs for MT; context | Explain how a decoder-only model translates by continuing text, and how examples in the prompt change its output without changing its weights; explain what a few examples in the prompt can and cannot make up for in a low-resource language; explain where translating one sentence at a time goes wrong, and what context from the document can fix; explain how to tell a real improvement from the spread between random draws. | A12 chart and analysis |
 | 13 | Low-resource strategies | Explain what makes a language low-resource, beyond its count of sentence pairs; explain how back-translation turns monolingual text into training data, and when back-translated data helps or hurts; explain why sampling can make better back-translations than beam search; explain how to attribute a change to one cause when an experiment changes two things. | A13 |
@@ -193,7 +193,7 @@ the scope notes below carry the content, this carries the point.
 | 16 | Automatic dubbing and live interpretation | Explain what dubbing adds to translation (timing, length, and voice), and how a translation can be fit to a time or length limit; explain the trade between quality and latency in live interpretation, and how a simultaneous system decides when to commit to words; explain how a live system uses the best text available, such as a prepared script. | Quiz 16 |
 | 17 | Multimodal NMT; writing the report | Explain when an image helps translation, and when the text alone is enough; explain how an ablation (the wrong image, or none) tests whether an input helped; explain what each section of a research report must show a reader. | Quiz 17; the Final Project's written report |
 | 18 | Open problems and earlier methods | Explain what NMT replaced from earlier methods, and what it kept; explain how word alignments relate to attention in NMT; explain an open problem in MT and the kind of work it needs. | Quiz 18 |
-| 19 | MT in use | Explain where MT is used, and what work it creates and changes; explain how edit distance measures post-editing effort, and what it misses; explain when post-editing helps a translator, and when it does not; name a language or problem MT has not yet reached, and a step you could take toward it. | class discussion; edit distance available as a Final Project measure |
+| 19 | MT in use | Explain where MT is used, and what work it creates and changes; explain how post-editing changed translation work, and how that work is measured; explain when post-editing helps a translator, and when it does not; name a language or problem MT has not yet reached, and a step you could take toward it. | class discussion |
 
 ### Notebook outcomes, and who does the work
 
@@ -231,7 +231,7 @@ steps.
 | `lecture-14-multilingual` | a language code tells one model which way to translate, and why that makes zero-shot possible; whether one shared model matches two one-way models, decoding held fixed and the difference tested; what fine-tuning a pretrained model buys over the same model off the shelf and over a model trained from scratch | choose their language's code (borrowing one, with a reason, if NLLB does not cover it); write tag and both_directions (checked on a known case, for intermingling, and by the contamination check in both languages); state an "If ..., then ..." hypothesis and a prediction, and set a step budget, before training; choose a third language for the zero-shot test; explain the code from the model's output under the wrong one; upload the completed notebook | NLLB off the shelf, the fine-tuning (torchlingo_harness.nllb.fine_tune), each direction decoded greedily and with beam 5 against NLLB off the shelf and its one-way model (A9; the A13 reverse model), BLEU, chrF, the paired bootstrap, COMET, the wrong-code and third-language outputs, the time of each long stage, the rerun record and the upload files | low |
 | `lecture-18-ibm-model-1` | how EM learns word alignments from sentence pairs alone; where attention agrees with such an alignment, where it differs, and why it needs no EM | predict what `house` translates to after one round of EM and why it is not yet sure; compare the two alignments row by row and say why they differ; if time, add a pair and see what moves | EM, written out as the lesson; the attention, teacher-forced through Lecture 8b's model and grouped from pieces to words | low |
 | `10-ibm-model-2` (reading) | a learned diagonal settles what counting cannot where two languages keep word order, and misleads where they reorder, even overruling the words; attention weighs position with content instead | predict whether Model 2 aligns a reordered adjective and noun correctly, and why; predict which model two more sentences fix; read each reveal against the prediction | Model 1, condensed; Model 2's EM, written out as the lesson; the tables of positions, the alignments, and a retraining with two more pairs | low, as reading |
-| `lecture-19-post-editing` | how an edit rate measures post-editing effort; why TER counts a move as one edit; why two correct post-edits score differently; what an edit rate cannot weigh | post-edit five outputs with as few changes as they can; predict their highest edit rate; find their own most and least important edits and compare what each cost | the edit distance, written out as the lesson; TER through sacrebleu; the professional post-edits and two one-word edits from MLQE-PE | low |
+| `lecture-10-edit-rates` | how an edit rate measures post-editing effort; why TER counts a move as one edit; why two correct post-edits score differently; what an edit rate cannot weigh | post-edit five outputs with as few changes as they can; predict their highest edit rate; find their own most and least important edits and compare what each cost | the edit distance, written out as the lesson; TER through sacrebleu; the professional post-edits and two one-word edits from MLQE-PE | low |
 
 ### Where the line is crossed
 
@@ -379,11 +379,14 @@ Evaluation against estimation, QE features and shared tasks, COMET and COMET-QE 
 score; and the decoding block: greedy, beam search with a worked example, and why a comparison
 must pin decoding. Taught Oct 14 from the `_v2` rebuild; Eric judged it text-heavy, out of order
 and repetitive, and a redo for next year is planned around seven themes (decisions log, Oct 14;
-the plan is `Working Notes/Lecture 10 Redo Plan_v1.md` in the course folder).
+the plan is `notes/course/lectures/Lecture 10 Redo Plan.md` in torchlingo-private).
 **Notebooks:** `lecture-10-comet-install` (homework, A10): the student writes `comet_inputs`,
 predicts, and scores two systems with and without a reference. `08-inference-and-beamsearch`
 (reading): greedy and beam search written out, and why a comparison holds decoding fixed.
 `07-real-translations` (reading): a trained model on unseen text, greedy against beam.
+`lecture-10-edit-rates` (activity, from the next offering), moved here from Lecture 19 beside the
+edit-rate slides (Eric, Dec 15): post-edit five outputs, count edit distance and TER, compare
+with a professional, and ask what a QE model trained on HTER learns along with the number.
 **Sets:** A10 (6 points): the Hugging Face setup, including the COMETKiwi license; run the
 notebook end to end; three write-up questions; two papers, one read carefully and one skimmed,
 which prepare Lecture 11.
@@ -480,8 +483,11 @@ here. Last year's Lecture 23 closing material moves to Lecture 19 (Eric, Nov 25)
 
 ### 19. MT in Use: Applications, Jobs and Post-Editing (F2025 Lecture 22, with Lecture 18's post-editing; Mon Dec 7)
 Where MT is used, the industry and jobs; about 10 minutes from last year's Lecture 18 on
-post-editing as how translators now work, and normalized edit distance as a measure a project
-can use. The post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
+post-editing as how translators now work, and how that work is measured: edits, time, and errors.
+The edit-rate examples (edit distance against TER, an output that needed no edit, two one-word
+edits) moved to Lecture 10, where HTER is first taught as a QE label, and the post-editing
+notebook with them (Eric, Dec 15). The
+post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
 interactive and adaptive MT, the in-class activity) is not taught this term (Eric, Oct 26).
 It closes with last year's Lecture 23: graduate school, careers, the prophetic statements on
 translation, and student ratings (Eric, Nov 25). Final project presentations close the semester, Dec 9 and the exam slot.
@@ -531,6 +537,7 @@ role, assignment and CI columns come from each notebook's own metadata, and the 
 | `06-diagnosing-failures` | 8c | reading | A8 | five questions to ask of a model that is not working | yes |
 | `lecture-09-subword-tokenization` | 9 | activity | A9 | `<unk>` before and after SentencePiece (the student's counter), a round trip, the student's vocabulary size and A9 prediction; Part B is A9 itself, retrained for as many epochs as A8 and scored | no: colab |
 | `lecture-10-comet-install` | 10 | homework | A10 | install COMET; the student's comet_inputs; two systems scored with and without a reference | no: colab, hf-token, download, pip, exercises |
+| `lecture-10-edit-rates` | 10 | activity | | Post-editing five Estonian-English MT outputs, measured by edit distance and TER beside a professional's post-edits of the same outputs | no: exercises |
 | `07-real-translations` | 10 | reading | A11 | a trained model on unseen talks; a comparable BLEU; greedy against beam with decoding held fixed | yes |
 | `08-inference-and-beamsearch` | 10 | reading | A13, A14 | greedy against beam, written out and checked against the library; why a comparison holds decoding fixed, as A9 does | yes |
 | `lecture-11-comet-on-a6` | 11 | homework | A11 | COMET and COMETKiwi on the student's A6 sentences, beside BLEU, chrF and their ranking, then on their own A8 and A9 systems | no: colab, hf-token, download, pip, exercises |
@@ -540,7 +547,6 @@ role, assignment and CI columns come from each notebook's own metadata, and the 
 | `09-fine-tuning-nllb` | 14 | reading | FP | how much fine-tuning is enough and what it costs, on the student's A8 split, after A14 | no: colab, download, exercises |
 | `lecture-18-ibm-model-1` | 18 | activity | | IBM Model 1 by EM on thirteen English-Spanish pairs, its alignment set beside a Transformer's attention on the same pair | no: exercises |
 | `10-ibm-model-2` | 18 | reading | FP | IBM Model 2 beside Model 1 on fifteen English-French pairs, after Lecture 18's notebook; word position, and when it helps an alignment | no: exercises |
-| `lecture-19-post-editing` | 19 | activity | | Post-editing five Estonian-English MT outputs, measured by edit distance and TER beside a professional's post-edits of the same outputs | no: exercises |
 
 **Tutorial numbers** are in course order: 01 data, 02 evaluating, 03 checkpoints, 04 attention,
 05 transformer-attention, 06 diagnosing, 07 real-translations, 08 beam search, 09 fine-tuning.
@@ -1048,16 +1054,16 @@ run `python scripts/notebook_meta.py --write`. CI fails if the two disagree.
 | 8b | Neural MT: The Transformer | `lecture-08b-cross-attention` (activity) [13] | `04-attention-and-alignment` (reading), `05-transformer-attention` (reference) |
 | 8c | Finishing the Transformer, the A8 Debrief, and the Subword Activity | `lecture-08c-attention-heads` (activity) [14] | `05-transformer-attention` (reference), `06-diagnosing-failures` (reading) |
 | 9 | Handling Morphology and Terminology in NMT | `lecture-09-subword-tokenization` (activity) [15] | `01-data-and-vocab` (reference) [1] |
-| 10 | Overview of MT Quality Estimation | `lecture-10-comet-install` (homework) [16] | `07-real-translations` (reading) [4], `08-inference-and-beamsearch` (reading) |
-| 11 | LLM Judges, Sentences and Spans | `lecture-11-comet-on-a6` (homework) [17] | — |
-| 12 | Using LLMs for MT; Expanding Context Awareness | `lecture-12-llm-context` (homework) [18] | — |
-| 13 | Strategies for NMT of Low-Resource Languages | `lecture-13-back-translation` (homework) [19] | — |
-| 14 | Multilingual NMT and "Zero-shot" NMT | `lecture-14-multilingual` (homework) [20] | `09-fine-tuning-nllb` (reading) [5] |
+| 10 | Overview of MT Quality Estimation | `lecture-10-comet-install` (homework) [16], `lecture-10-edit-rates` (activity) [17] | `07-real-translations` (reading) [4], `08-inference-and-beamsearch` (reading) |
+| 11 | LLM Judges, Sentences and Spans | `lecture-11-comet-on-a6` (homework) [18] | — |
+| 12 | Using LLMs for MT; Expanding Context Awareness | `lecture-12-llm-context` (homework) [19] | — |
+| 13 | Strategies for NMT of Low-Resource Languages | `lecture-13-back-translation` (homework) [20] | — |
+| 14 | Multilingual NMT and "Zero-shot" NMT | `lecture-14-multilingual` (homework) [21] | `09-fine-tuning-nllb` (reading) [5] |
 | 15 | Speech Translation | — | — |
 | 16 | Automatic Dubbing and Live Interpretation | — | — |
 | 17 | Multimodal NMT; then Writing the Final Project Report (15 minutes) | — | — |
-| 18 | Open Problems, and What Earlier MT Methods Teach | `lecture-18-ibm-model-1` (activity) [21] | `10-ibm-model-2` (reading) [6] |
-| 19 | MT in Use: Applications, Jobs and Post-Editing | `lecture-19-post-editing` (activity) [22] | — |
+| 18 | Open Problems, and What Earlier MT Methods Teach | `lecture-18-ibm-model-1` (activity) [22] | `10-ibm-model-2` (reading) [6] |
+| 19 | MT in Use: Applications, Jobs and Post-Editing | — | — |
 
 Notes on the rows that are not simple:
 
@@ -1181,7 +1187,20 @@ Notes on the rows that are not simple:
   A10 grades, followed by three write-up questions: the prediction against the result,
   what a COMET score means, and evaluation against estimation. tests/test_lecture_10.py
   runs its cells with COMET stubbed.
-- [17] **`lecture-11-comet-on-a6`** — A11: COMET (reference-based) and COMETKiwi, the
+- [17] **`lecture-10-edit-rates`** — Lecture 10's in-class activity, about 15 minutes in
+  pairs, no points, CPU only. Built for Lecture 19 (Cowork's hand-off N, Eric, Nov 25);
+  moved to Lecture 10 with its edit-rate slides, where HTER is first taught as a
+  quality-estimation label (Eric, Dec 15). Five Estonian-English MT outputs from MLQE-PE
+  (CC0), each shown with an independent human translation for its meaning, so students who
+  read no Estonian can post-edit. POST_EDITS starts as the MT outputs, edited in place; it
+  and PREDICTION stop the notebook until written. Word-level edit distance is written out
+  as the lesson, then sacrebleu's TER over the same lowercased words, which reproduces the
+  published HTER of the professional post-edits. The professional's post-edits show a
+  moved date (edit rate 0.71, TER 0.21) and a reordering of an output that needed none
+  (0.60); two one-word post-edits, a dropped article and a restored 'not'
+  (Nepali-English), get the same 0.07. tests/test_lecture_10_edit_rates.py runs it with
+  post-edits and a prediction written in.
+- [18] **`lecture-11-comet-on-a6`** — A11: COMET (reference-based) and COMETKiwi, the
   estimator from A10, on the student's A6 sentences beside BLEU and chrF, then on their
   own A8 and A9 systems. Step 1 reads the student's MTEval results file from A6 (a header
   naming the two systems, a rank per system per ranked sentence, ties allowed), joins it
@@ -1203,7 +1222,7 @@ Notes on the rows that are not simple:
   disagreements. Five summary questions follow, the fourth on LLM-as-judge and system-
   against segment-level agreement, the fifth on the student's own systems.
   tests/test_lecture_11.py runs its cells with COMET stubbed.
-- [18] **`lecture-12-llm-context`** — Assignment 12, runnable end to end. Runs on a
+- [19] **`lecture-12-llm-context`** — Assignment 12, runnable end to end. Runs on a
   built-in English-Spanish sample from data/example.tsv until the student sets LANGUAGE
   and DATA_DIR, together. The student writes split_pool_and_test (checked on the alphabet,
   including that a different seed gives a different split, then by check_contamination on
@@ -1229,7 +1248,7 @@ Notes on the rows that are not simple:
   whether it settled a pronoun or term in two of the student's own test sentences; the
   completed notebook is uploaded with it. Needs a GPU and Drive, so CI does not execute
   it; tests/test_lecture_12.py runs its cells with both models stubbed.
-- [19] **`lecture-13-back-translation`** — Assignment 13 end to end, as a small Path A,
+- [20] **`lecture-13-back-translation`** — Assignment 13 end to end, as a small Path A,
   starting from what Lecture 9's Part B leaves on Drive (A9's split, spm.model, best-a9/,
   test-a9.hyp, and A9's training checkpoint, from which every training takes its epoch
   count) plus the student's monolingual text: mono-tm.txt from their Church TM's unused
@@ -1251,7 +1270,7 @@ Notes on the rows that are not simple:
   where back-translation helped most and two where it hurt, and saves a13-rerun.json; the
   completed notebook is uploaded. Needs a GPU and Drive, so CI does not execute it;
   tests/test_lecture_13.py runs its cells at toy size, with NLLB stubbed.
-- [20] **`lecture-14-multilingual`** — Assignment 14, rebuilt on fine-tuning NLLB-200
+- [21] **`lecture-14-multilingual`** — Assignment 14, rebuilt on fine-tuning NLLB-200
   (Eric, Oct 25: go), starting from what Lecture 9's Part B leaves on Drive (A9's split,
   spm.model, a9-settings.json, best-a9/) and, for the comparison into English, A13's
   best-a13-reverse/ when present. The student sets LANGUAGE (its NLLB code from a table
@@ -1275,7 +1294,7 @@ Notes on the rows that are not simple:
   uploaded. Tutorial 9, after it, asks how much fine-tuning is enough and what it costs.
   Needs a GPU (a T4 fits) and Drive, so CI does not execute it; tests/test_lecture_14.py
   runs its cells with NLLB and COMET stubbed.
-- [21] **`lecture-18-ibm-model-1`** — Lecture 18's in-class activity, about ten minutes,
+- [22] **`lecture-18-ibm-model-1`** — Lecture 18's in-class activity, about ten minutes,
   run together, no points (Eric, Nov 5). IBM Model 1 by EM on thirteen English-Spanish
   noun phrases chosen so that counting has something to resolve: house co-occurs with la
   nearly as often as with casa, and la also appears with door. The EM round is written
@@ -1289,17 +1308,6 @@ Notes on the rows that are not simple:
   alignment, weights differentiable and trained by the translation loss. An optional last
   step adds a pair (the boy / el niño) and reruns. tests/test_lecture_18.py runs it with
   the prediction written in.
-- [22] **`lecture-19-post-editing`** — Lecture 19's in-class activity, about 15 minutes in
-  pairs, no points, CPU only (Cowork's hand-off N, Eric, Nov 25). Five Estonian-English MT
-  outputs from MLQE-PE (CC0), each shown with an independent human translation for its
-  meaning, so students who read no Estonian can post-edit. POST_EDITS starts as the MT
-  outputs, edited in place; it and PREDICTION stop the notebook until written. Word-level
-  edit distance is written out as the lesson, then sacrebleu's TER over the same
-  lowercased words, which reproduces the published HTER of the professional post-edits.
-  The professional's post-edits show a moved date (edit rate 0.71, TER 0.21) and a
-  reordering of an output that needed none (0.60); two one-word post-edits, a dropped
-  article and a restored 'not' (Nepali-English), get the same 0.07.
-  tests/test_lecture_19.py runs it with post-edits and a prediction written in.
 
 <!-- END generated:notebook-map -->
 
