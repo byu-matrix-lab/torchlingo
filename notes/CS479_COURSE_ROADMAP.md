@@ -184,7 +184,7 @@ the scope notes below carry the content, this carries the point.
 | 8b | The Transformer | Explain what question each of a Transformer's three attentions answers (encoder self-attention, decoder self-attention, and cross-attention), and recognize query-key-value attention in models beyond translation; explain how attention turns query-key scores into weights with softmax and mixes the values, and compute one step by hand; explain how self-attention lets every word attend to every other word at once, and what attending to every pair of words costs as sentences grow longer. | Quiz 8b |
 | 8c | Finishing the Transformer | Explain how multi-head attention, residual connections, and position encodings make up the full Transformer, and how word order gets into a model with no recurrence; explain what a larger model buys, and when more data stops helping a model of a given size; explain the strengths of neural MT, and what it costs to deploy. | A8 report back; Quiz 8c |
 | 9 | Morphology, subwords, terminology | Explain what a fixed vocabulary costs a system, starting with `<unk>`, and why rich morphology makes vocabularies explode; explain how byte-pair encoding and SentencePiece build subwords, and how to choose a vocabulary size for a language you have not worked with; explain how to make a system use required terminology, and what forcing terms into the output can cost. | A9 comparison |
-| 10 | Quality estimation | Explain how greedy and beam search differ, and why a fair comparison of two systems decodes both the same way; explain how evaluation (with a reference) differs from estimation (without one), and when only estimation is possible; explain how a learned metric such as COMET is trained to predict human judgments, and so when to trust its score. | A10; Quiz 10 |
+| 10 | Quality estimation | Explain how greedy and beam search differ, and why a fair comparison of two systems decodes both the same way; explain how evaluation (with a reference) differs from estimation (without one), and when only estimation is possible; explain how a learned metric such as COMET is trained to predict human judgments, and so when to trust its score; explain what an edit rate measures as a quality-estimation label, and what it misses. | A10; Quiz 10 |
 | 11 | Neural QE and toolkits | Explain why a prompted LLM judge is itself a metric, with a metric's limits; explain why ranking systems well differs from judging single sentences well, and how test data can flatter a metric; explain how error spans (xCOMET, AutoMQM) show where a translation fails, not just how badly. | A11 |
 | 12 | LLMs for MT; context | Explain how a decoder-only model translates by continuing text, and how examples in the prompt change its output without changing its weights; explain what a few examples in the prompt can and cannot make up for in a low-resource language; explain where translating one sentence at a time goes wrong, and what context from the document can fix; explain how to tell a real improvement from the spread between random draws. | A12 chart and analysis |
 | 13 | Low-resource strategies | Explain what makes a language low-resource, beyond its count of sentence pairs; explain how back-translation turns monolingual text into training data, and when back-translated data helps or hurts; explain why sampling can make better back-translations than beam search; explain how to attribute a change to one cause when an experiment changes two things. | A13 |
@@ -384,6 +384,8 @@ the plan is `Working Notes/Lecture 10 Redo Plan_v1.md` in the course folder).
 predicts, and scores two systems with and without a reference. `08-inference-and-beamsearch`
 (reading): greedy and beam search written out, and why a comparison holds decoding fixed.
 `07-real-translations` (reading): a trained model on unseen text, greedy against beam.
+`lecture-19-post-editing` moves here, beside the edit-rate slides, as `lecture-10-edit-rates`
+(Eric, Dec 15): post-edit five outputs, count edit distance and TER, compare with a professional.
 **Sets:** A10 (6 points): the Hugging Face setup, including the COMETKiwi license; run the
 notebook end to end; three write-up questions; two papers, one read carefully and one skimmed,
 which prepare Lecture 11.
@@ -482,7 +484,8 @@ here. Last year's Lecture 23 closing material moves to Lecture 19 (Eric, Nov 25)
 Where MT is used, the industry and jobs; about 10 minutes from last year's Lecture 18 on
 post-editing as how translators now work, and how that work is measured: edits, time, and errors.
 The edit-rate examples (edit distance against TER, an output that needed no edit, two one-word
-edits) moved to Lecture 10, where HTER is first taught as a QE label (Eric, Dec 15). The
+edits) moved to Lecture 10, where HTER is first taught as a QE label, and the post-editing
+notebook with them (Eric, Dec 15). The
 post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
 interactive and adaptive MT, the in-class activity) is not taught this term (Eric, Oct 26).
 It closes with last year's Lecture 23: graduate school, careers, the prophetic statements on

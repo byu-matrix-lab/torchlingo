@@ -114,6 +114,8 @@ the plan is `Working Notes/Lecture 10 Redo Plan_v1.md` in the course folder).
 predicts, and scores two systems with and without a reference. `08-inference-and-beamsearch`
 (reading): greedy and beam search written out, and why a comparison holds decoding fixed.
 `07-real-translations` (reading): a trained model on unseen text, greedy against beam.
+`lecture-19-post-editing` moves here, beside the edit-rate slides, as `lecture-10-edit-rates`
+(Eric, Dec 15): post-edit five outputs, count edit distance and TER, compare with a professional.
 **Sets:** A10 (6 points): the Hugging Face setup, including the COMETKiwi license; run the
 notebook end to end; three write-up questions; two papers, one read carefully and one skimmed,
 which prepare Lecture 11.
@@ -212,7 +214,8 @@ here. Last year's Lecture 23 closing material moves to Lecture 19 (Eric, Nov 25)
 Where MT is used, the industry and jobs; about 10 minutes from last year's Lecture 18 on
 post-editing as how translators now work, and how that work is measured: edits, time, and errors.
 The edit-rate examples (edit distance against TER, an output that needed no edit, two one-word
-edits) moved to Lecture 10, where HTER is first taught as a QE label (Eric, Dec 15). The
+edits) moved to Lecture 10, where HTER is first taught as a QE label, and the post-editing
+notebook with them (Eric, Dec 15). The
 post-editing reading report belongs here. Last year's Lecture 18 (HAMT vs. MAHT,
 interactive and adaptive MT, the in-class activity) is not taught this term (Eric, Oct 26).
 It closes with last year's Lecture 23: graduate school, careers, the prophetic statements on
