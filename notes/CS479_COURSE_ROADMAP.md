@@ -379,7 +379,7 @@ Evaluation against estimation, QE features and shared tasks, COMET and COMET-QE 
 score; and the decoding block: greedy, beam search with a worked example, and why a comparison
 must pin decoding. Taught Oct 14 from the `_v2` rebuild; Eric judged it text-heavy, out of order
 and repetitive, and a redo for next year is planned around seven themes (decisions log, Oct 14;
-the plan is `Working Notes/Lecture 10 Redo Plan_v1.md` in the course folder).
+the plan is `notes/course/lectures/Lecture 10 Redo Plan.md` in torchlingo-private).
 **Notebooks:** `lecture-10-comet-install` (homework, A10): the student writes `comet_inputs`,
 predicts, and scores two systems with and without a reference. `08-inference-and-beamsearch`
 (reading): greedy and beam search written out, and why a comparison holds decoding fixed.
