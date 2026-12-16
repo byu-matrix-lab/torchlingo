@@ -699,7 +699,7 @@ notebooks:
     notebook_does: Model 1, condensed; Model 2's EM, written out as the lesson; the tables of
       positions, the alignments, and a retraining with two more pairs
     rating: low, as reading
-  lecture-19-post-editing:
+  lecture-10-edit-rates:
     purpose: Post-editing five Estonian-English MT outputs, measured by edit distance and TER
       beside a professional's post-edits of the same outputs
     lesson: how an edit rate measures post-editing effort; why TER counts a move as one edit; why

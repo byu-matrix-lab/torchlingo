@@ -114,8 +114,9 @@ the plan is `notes/course/lectures/Lecture 10 Redo Plan.md` in torchlingo-privat
 predicts, and scores two systems with and without a reference. `08-inference-and-beamsearch`
 (reading): greedy and beam search written out, and why a comparison holds decoding fixed.
 `07-real-translations` (reading): a trained model on unseen text, greedy against beam.
-`lecture-19-post-editing` moves here, beside the edit-rate slides, as `lecture-10-edit-rates`
-(Eric, Dec 15): post-edit five outputs, count edit distance and TER, compare with a professional.
+`lecture-10-edit-rates` (activity, from the next offering), moved here from Lecture 19 beside the
+edit-rate slides (Eric, Dec 15): post-edit five outputs, count edit distance and TER, compare
+with a professional, and ask what a QE model trained on HTER learns along with the number.
 **Sets:** A10 (6 points): the Hugging Face setup, including the COMETKiwi license; run the
 notebook end to end; three write-up questions; two papers, one read carefully and one skimmed,
 which prepare Lecture 11.

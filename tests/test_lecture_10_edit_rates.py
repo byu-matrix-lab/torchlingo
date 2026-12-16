@@ -1,4 +1,4 @@
-"""Lecture 19, executed from the notebook: post-editing measured by edit distance and TER.
+"""Lecture 10's edit-rate activity, executed from the notebook: edit distance and TER.
 
 The notebook declares ``exercises``, so CI's notebook run skips it: as shipped it stops at the
 post-edits, and then at the prediction, until a student writes them. These tests run its cells
@@ -12,7 +12,7 @@ import unittest
 
 from notebook_cells import COURSE, code_cells, run_cells, substitute
 
-NOTEBOOK = COURSE / "lecture-19-post-editing.ipynb"
+NOTEBOOK = COURSE / "lecture-10-edit-rates.ipynb"
 SKIPPED = ("%pip install",)
 
 # A student's post-edits, as few changes as the meaning line asks for: sentence 4 needs only
@@ -31,7 +31,7 @@ POST_EDITED = {
 PREDICTED = {'PREDICTION = ""': 'PREDICTION = "sentence 3, about 0.4"'}
 
 
-def lecture_19_cells(post_edited: bool = True, predicted: bool = True):
+def edit_rates_cells(post_edited: bool = True, predicted: bool = True):
     cells = [c for c in code_cells(NOTEBOOK) if not any(m in c[1] for m in SKIPPED)]
     if post_edited:
         cells = substitute(cells, POST_EDITED)
@@ -40,10 +40,10 @@ def lecture_19_cells(post_edited: bool = True, predicted: bool = True):
     return cells
 
 
-class TestLecture19(unittest.TestCase):
+class TestLecture10EditRates(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.namespace, cls.printed = run_cells(lecture_19_cells())
+        cls.namespace, cls.printed = run_cells(edit_rates_cells())
         cls.sentences = cls.namespace["SENTENCES"]
 
     def rates(self, number, post_edit_key="professional"):
@@ -57,12 +57,12 @@ class TestLecture19(unittest.TestCase):
 
     def test_as_shipped_it_stops_at_the_post_edits(self):
         with self.assertRaises(AssertionError) as stopped:
-            run_cells(lecture_19_cells(post_edited=False))
+            run_cells(edit_rates_cells(post_edited=False))
         self.assertIn("Edit the MT outputs", str(stopped.exception))
 
     def test_then_it_stops_at_the_prediction(self):
         with self.assertRaises(AssertionError) as stopped:
-            run_cells(lecture_19_cells(predicted=False))
+            run_cells(edit_rates_cells(predicted=False))
         self.assertIn("Write your prediction", str(stopped.exception))
 
     def test_the_case_to_check_in_your_head_is_two_edits(self):
