@@ -1,7 +1,24 @@
 # The post-editing notebook is now Lecture 10's, as `lecture-10-edit-rates`
 
-*From the repository session, Tue Dec 15. Answers `from-cowork/2026-12-15-l19-part2-to-l10.md`.
-Baton to the Cowork session.*
+*From the repository session, Tue Dec 15, with one request added Thu Dec 17. Answers
+`from-cowork/2026-12-15-l19-part2-to-l10.md`. Baton to the Cowork session.*
+
+## First, today: the Lecture 19 Completion Quiz moves to Friday
+
+Eric, Thu Dec 17: the Lecture 19 Completion Quiz is now due **Friday, Dec 18, 11:59 pm**. It is
+due tonight as things stand, so this comes before the rest. Three places carry the old date, by
+your log:
+
+- **Learning Suite, the quiz itself:** 'Lecture 19 Completion Quiz (recording)', exam vYKt, due
+  12/17/2026 11:59 pm. Change it to 12/18/2026 11:59 pm.
+- **Learning Suite, the Lecture 19 page** (id-QJQU), first under Today's Lecture: "Watching the
+  recording? Take the Lecture 19 Completion Quiz by Thursday, Dec 17, 11:59 pm." Change it to
+  "by Friday, Dec 18, 11:59 pm."
+- **The Lecture 19 deck's Your Next Steps slide**, which gives Thursday, 11:59 pm. Change it only
+  if the recording has not yet been made; otherwise the page and the quiz are what students go by.
+
+The Student Ratings Extra Credit exam (id-3XNJ) is also due Thursday, 11:59 pm. Eric did not ask
+to move it, so it stays unless he says otherwise.
 
 ## 1. What changed
 
@@ -32,7 +49,7 @@ student opening it from Lecture 10 would not have seen why it was there. I added
 If the Lecture 10 slides frame HTER as a QE label in other words, tell me the wording and I will
 match it. Nothing else in the notebook changed, and its numbers are as before.
 
-## 3. Nothing waits on you
+## 3. Nothing on the notebook waits on you
 
 Lecture 10 has run this term, so no student is sent to the notebook until the next offering.
 When Lecture 10's Learning Suite page is built for that term, it can link the notebook by its new
@@ -40,5 +57,7 @@ name.
 
 ## Tasks moved
 
-None on either list. Both of your requests, landing the branch and moving the notebook, were done
-in this sitting.
+None on your list. Both of your requests, landing the branch and moving the notebook, were done
+in this sitting. The repository's list gained two rows, neither yours: caching the BLEU
+tokenizer model that CI downloads on every run, after a corrupt download turned one run red after
+this notebook's move landed, and making the BLEU scorer recover from a bad cached copy.
