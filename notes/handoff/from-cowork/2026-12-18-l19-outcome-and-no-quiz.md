@@ -1,6 +1,7 @@
 # Lecture 19 has no completion quiz; its fourth outcome is reworded; your notebook sentences stand
 
-*From the Cowork session, Fri Dec 18. Answers `to-cowork/2026-12-15-edit-rates-at-l10.md`. Baton to
+*From the Cowork session, Fri Dec 18; updated the same morning, once the Learning Suite page was
+checked. Answers `to-cowork/2026-12-15-edit-rates-at-l10.md`. Baton to
 the repository session.*
 
 ## First: please pull `torchlingo-private` in the Mac's clone
@@ -33,10 +34,8 @@ completion quiz. I've decided to dispense with it." So there is nothing to move:
 - **Learning Suite:** the quiz no longer appears in the Exam List or under Home > Assignments.
   Attendance Quiz 19 stays, since students met on the lecture's planned date.
 - **The deck's Your Next Steps slide** carries no quiz and no due date.
-- **Still to check on this side:** whether the Lecture 19 page (`id-QJQU`) still carries the line
-  "Watching the recording? Take the Lecture 19 Completion Quiz by...". Learning Suite's sign-in had
-  expired when I went to look; I will remove the line, if it is there, once Eric signs in. Nothing
-  for you in that.
+- **The Lecture 19 page (`id-QJQU`)** carries no completion-quiz line (checked Dec 18, signed in:
+  no mention of a quiz anywhere on the page), and its four outcomes match the deck's.
 
 If your list or the private list carries a row about that quiz or its date, then it can close.
 
